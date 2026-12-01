@@ -47,8 +47,6 @@ import {
   askThisChatApi,
   getAskThreadApi,
   clearAskThreadApi,
-  startMeetingApi,
-  endMeetingApi,
   generateFlashcardsApi,
   submitCardReviewApi,
   generateQuizApi,
@@ -102,11 +100,6 @@ export default function AiDrawer({ isOpen, onClose, conversationId, conversation
   const [showQuestionsHistory, setShowQuestionsHistory] = useState(false);
   const [historySearchTerm, setHistorySearchTerm] = useState('');
   const chatBottomRef = React.useRef(null);
-
-  // Meeting Mode state
-  const [meetingTitle, setMeetingTitle] = useState('');
-  const [activeMeeting, setActiveMeeting] = useState(null);
-  const [isMeetingLoading, setIsMeetingLoading] = useState(false);
 
   // Study Mode state
   const [studyDeck, setStudyDeck] = useState(null);
@@ -408,43 +401,6 @@ export default function AiDrawer({ isOpen, onClose, conversationId, conversation
     }
   };
 
-  const handleStartMeeting = async () => {
-    if (!meetingTitle.trim()) return;
-    try {
-      setIsMeetingLoading(true);
-      const res = await startMeetingApi({
-        conversationId,
-        title: meetingTitle.trim(),
-        mode: 'chat',
-      });
-      if (res.success) {
-        setActiveMeeting(res.data.meeting);
-        setMeetingTitle('');
-        toast.success('Meeting started!');
-      }
-    } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to start meeting');
-    } finally {
-      setIsMeetingLoading(false);
-    }
-  };
-
-  const handleEndMeeting = async () => {
-    if (!activeMeeting?._id) return;
-    try {
-      setIsMeetingLoading(true);
-      const res = await endMeetingApi(activeMeeting._id);
-      if (res.success) {
-        setActiveMeeting(res.data.meeting);
-        toast.success('Meeting ended! Minutes generated ✨');
-      }
-    } catch (err) {
-      toast.error(err.response?.data?.message || err.message || 'Failed to end meeting');
-    } finally {
-      setIsMeetingLoading(false);
-    }
-  };
-
   const handleGenerateFlashcards = async () => {
     try {
       setIsGeneratingStudy(true);
@@ -580,7 +536,6 @@ export default function AiDrawer({ isOpen, onClose, conversationId, conversation
           { id: 'tasks', label: 'Tasks', icon: CheckSquare },
           { id: 'decisions', label: 'Decisions', icon: Pin },
           { id: 'ask', label: 'Ask AI', icon: HelpCircle },
-          { id: 'meeting', label: 'Meeting', icon: Video },
           { id: 'study', label: 'Study', icon: GraduationCap },
           { id: 'analytics', label: 'Analytics', icon: BarChart2 },
           { id: 'privacy', label: 'Privacy', icon: ShieldCheck },
@@ -1172,49 +1127,7 @@ export default function AiDrawer({ isOpen, onClose, conversationId, conversation
           </div>
         )}
 
-        {/* 5. Meeting Mode Tab */}
-        {activeTab === 'meeting' && (
-          <div className="space-y-3 text-xs">
-            <span className="text-xs font-bold text-text-primary">Meeting Mode</span>
-            {!activeMeeting ? (
-              <div className="p-3.5 rounded-2xl bg-surface-alt border border-border-main space-y-3">
-                <p className="text-text-muted text-[11px]">Start a live meeting in this chat. ConnectX will record attendees and generate comprehensive minutes with action items.</p>
-                <input
-                  type="text"
-                  value={meetingTitle}
-                  onChange={(e) => setMeetingTitle(e.target.value)}
-                  placeholder="Meeting Title (e.g. Weekly Standup)"
-                  className="w-full px-3 py-2 rounded-xl bg-surface border border-border-main text-xs"
-                />
-                <button
-                  onClick={handleStartMeeting}
-                  disabled={isMeetingLoading || !meetingTitle.trim()}
-                  className="w-full py-2 rounded-xl bg-brand-gradient text-white font-bold shadow-subtle disabled:opacity-50"
-                >
-                  {isMeetingLoading ? 'Starting...' : 'Start Live Meeting 🎙️'}
-                </button>
-              </div>
-            ) : (
-              <div className="p-3.5 rounded-2xl bg-brand-50 border border-brand-200 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-brand-700 flex items-center gap-1.5">
-                    <span className="w-2 h-2 rounded-full bg-status-danger animate-pulse" />
-                    Meeting: {activeMeeting.title}
-                  </span>
-                </div>
-                <button
-                  onClick={handleEndMeeting}
-                  disabled={isMeetingLoading}
-                  className="w-full py-2 rounded-xl bg-status-danger text-white font-bold"
-                >
-                  {isMeetingLoading ? 'Generating Minutes...' : 'End Meeting & Generate Minutes'}
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* 6. Study Mode Tab */}
+        {/* Study Mode Tab */}
         {activeTab === 'study' && (
           <div className="space-y-3 text-xs">
             <div className="flex items-center justify-between">
