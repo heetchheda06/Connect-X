@@ -242,6 +242,18 @@ ConnectX uses a swappable server-side GIF provider (`GIF_PROVIDER=giphy` by defa
 
 ---
 
+## 📷 Fast Front/Rear Camera Switch & Real-Device Checklist
+
+- **How it works ([CameraSwitcher.js](client/src/webrtc/CameraSwitcher.js)):**
+  - Enumerates cameras once when call permission is granted (refreshing only on `devicechange`) and prefers the main rear camera over ultra-wide/telephoto lenses.
+  - Switches video-only via `RTCRtpSender.replaceTrack()` with zero WebRTC renegotiation, never touching the microphone, using light `ideal` (`1280×720 @ 30fps`) constraints, a freeze-frame canvas overlay, and automatic 3-second timeout recovery.
+  - Append `?debugCalls=1` to the URL during a call to inspect live `getUserMedia`, `replaceTrack`, `firstFrame`, and `renegotiated` timings.
+- **Real-Device Camera Switch Checklist:**
+  - [ ] Android (Chrome & Samsung Internet) — switch front ↔ rear 10 times on Wi-Fi and mobile data; confirm < 1s visual transition, no audio cut, and camera light turns off after hangup.
+  - [ ] iPhone (Safari & installed PWA) — switch front ↔ rear 10 times, rotate phone during/after switch, and confirm no black freeze or lost mic.
+
+---
+
 ## 📄 License
 This project is open-source and available under the [MIT License](LICENSE).
 

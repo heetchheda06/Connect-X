@@ -18,6 +18,7 @@ import { useSoundStore } from '../../store/soundStore.js';
 import { useAuthStore } from '../../store/authStore.js';
 import { soundEngine } from '../../audio/soundEngine.js';
 import { shouldPlaySound } from '../../audio/shouldPlaySound.js';
+import { isCallDebugEnabled } from '../../webrtc/CameraSwitcher.js';
 import Avatar from '../ui/Avatar.jsx';
 
 export default function CallModal() {
@@ -31,6 +32,10 @@ export default function CallModal() {
     isScreenSharing,
     facingMode,
     isSwitchingCamera,
+    hasMultipleCameras,
+    availableCameras,
+    lastSwitchTiming,
+    cameraSwitchNotice,
     callDuration,
     acceptCall,
     rejectCall,
@@ -46,11 +51,61 @@ export default function CallModal() {
   const user = useAuthStore((s) => s.user);
   const { sounds, audioUnlocked } = useSoundStore();
   const [silencedThisCall, setSilencedThisCall] = useState(false);
+  const [freezeFrameUrl, setFreezeFrameUrl] = useState(null);
+  const [showSlowSwitchLabel, setShowSlowSwitchLabel] = useState(false);
+  const [firstFrameMs, setFirstFrameMs] = useState(null);
+  const [showCameraPicker, setShowCameraPicker] = useState(false);
+  const showDebugOverlay = isCallDebugEnabled();
 
   const localVideoRef = useRef(null);
   const remoteVideoRef = useRef(null);
   const remoteAudioRef = useRef(null);
   const prevCallStatusRef = useRef(null);
+
+  const captureFreezeFrame = () => {
+    const video = localVideoRef.current;
+    if (!video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const ctx = canvas.getContext('2d');
+      ctx?.drawImage(video, 0, 0, canvas.width, canvas.height);
+      setFreezeFrameUrl(canvas.toDataURL('image/jpeg', 0.7));
+    } catch {
+      // ignore canvas security errors
+    }
+  };
+
+  const handleSwitchCamera = async (deviceId = null) => {
+    if (isSwitchingCamera) return;
+    setShowCameraPicker(false);
+    captureFreezeFrame();
+    const slowTimer = setTimeout(() => setShowSlowSwitchLabel(true), 500);
+
+    const res = await switchCamera(deviceId);
+    clearTimeout(slowTimer);
+    setShowSlowSwitchLabel(false);
+
+    const video = localVideoRef.current;
+    const clearFreeze = () => {
+      if (res?.timing?.pressedAt) {
+        setFirstFrameMs(Math.round(performance.now() - res.timing.pressedAt));
+      }
+      setFreezeFrameUrl(null);
+    };
+
+    if (video && res?.ok) {
+      if (typeof video.requestVideoFrameCallback === 'function') {
+        video.requestVideoFrameCallback(clearFreeze);
+      } else {
+        video.addEventListener('playing', clearFreeze, { once: true });
+        setTimeout(clearFreeze, 250);
+      }
+    } else {
+      setFreezeFrameUrl(null);
+    }
+  };
 
   // Reset per-call silence when a new incoming call arrives
   useEffect(() => {
@@ -339,17 +394,50 @@ export default function CallModal() {
 
             <div className="flex items-center gap-2 flex-shrink-0">
               {/* Quick Flip Camera button right in the top header */}
-              {isVideo && (
-                <button
-                  type="button"
-                  onClick={switchCamera}
-                  disabled={isSwitchingCamera}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/20 hover:bg-white/30 md:backdrop-blur-sm text-white text-xs font-semibold border border-white/20 active:scale-95 transition-all shadow-md"
-                  title="Flip Camera (Front/Rear)"
-                >
-                  <SwitchCamera className={`w-4 h-4 ${isSwitchingCamera ? 'animate-spin text-brand-300' : ''}`} />
-                  <span className="text-[11px] font-medium">{facingMode === 'user' ? 'Rear' : 'Front'}</span>
-                </button>
+              {isVideo && hasMultipleCameras && (
+                <div className="relative flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => handleSwitchCamera()}
+                    onContextMenu={(e) => {
+                      if (availableCameras.length > 2) {
+                        e.preventDefault();
+                        setShowCameraPicker((p) => !p);
+                      }
+                    }}
+                    disabled={isSwitchingCamera}
+                    aria-label="Switch camera"
+                    className="min-h-[44px] flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/20 hover:bg-white/30 md:backdrop-blur-sm text-white text-xs font-semibold border border-white/20 active:scale-95 transition-all shadow-md disabled:opacity-60"
+                    title="Switch camera"
+                  >
+                    <SwitchCamera className={`w-4 h-4 ${isSwitchingCamera ? 'animate-spin motion-reduce:animate-none text-brand-300' : ''}`} />
+                    <span className="text-[11px] font-medium">{facingMode === 'user' ? 'Rear' : 'Front'}</span>
+                  </button>
+                  {availableCameras.length > 2 && (
+                    <button
+                      type="button"
+                      onClick={() => setShowCameraPicker((p) => !p)}
+                      aria-label="Choose camera"
+                      className="hidden sm:flex min-w-[36px] min-h-[36px] items-center justify-center rounded-full bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold"
+                    >
+                      ▾
+                    </button>
+                  )}
+                  {showCameraPicker && (
+                    <div className="absolute right-0 top-12 z-40 w-56 rounded-2xl bg-surface border border-border-main shadow-xl p-1.5 space-y-0.5">
+                      {availableCameras.map((cam, idx) => (
+                        <button
+                          key={cam.deviceId || idx}
+                          type="button"
+                          onClick={() => handleSwitchCamera(cam.deviceId)}
+                          className="w-full text-left px-3 py-2 rounded-xl text-xs font-medium text-text-primary hover:bg-surface-alt truncate"
+                        >
+                          {cam.label || `Camera ${idx + 1}`}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
               )}
 
               <div className="hidden xs:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/10 md:backdrop-blur-sm text-white text-xs font-medium border border-white/10">
@@ -399,23 +487,41 @@ export default function CallModal() {
                       autoPlay
                       playsInline
                       muted
-                      className={`w-full h-full object-cover transition-transform duration-300 ${
+                      className={`w-full h-full object-cover transition-transform duration-300 motion-reduce:transition-none ${
                         facingMode === 'user' ? 'transform -scale-x-100' : ''
                       }`}
                     />
+                    {freezeFrameUrl && (
+                      <img
+                        src={freezeFrameUrl}
+                        alt=""
+                        aria-hidden="true"
+                        className={`absolute inset-0 w-full h-full object-cover blur-[2px] transition-opacity duration-200 ${
+                          facingMode === 'user' ? 'transform -scale-x-100' : ''
+                        }`}
+                      />
+                    )}
+                    {showSlowSwitchLabel && (
+                      <span className="absolute bottom-1.5 inset-x-1.5 text-center px-1.5 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-medium">
+                        Switching camera…
+                      </span>
+                    )}
                     {/* Quick switch button overlaid on self-view */}
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        switchCamera();
-                      }}
-                      disabled={isSwitchingCamera}
-                      className="absolute top-2 left-2 p-2 rounded-full bg-black/60 md:backdrop-blur-sm text-white hover:bg-black/80 active:scale-90 transition-all shadow-md"
-                      title={facingMode === 'user' ? 'Switch to Rear Camera' : 'Switch to Front Camera'}
-                    >
-                      <SwitchCamera className={`w-4 h-4 ${isSwitchingCamera ? 'animate-spin text-brand-300' : ''}`} />
-                    </button>
+                    {hasMultipleCameras && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleSwitchCamera();
+                        }}
+                        disabled={isSwitchingCamera}
+                        aria-label="Switch camera"
+                        className="absolute top-1.5 left-1.5 min-w-[44px] min-h-[44px] p-2 rounded-full bg-black/60 md:backdrop-blur-sm text-white hover:bg-black/80 active:scale-90 transition-all shadow-md flex items-center justify-center"
+                        title="Switch camera"
+                      >
+                        <SwitchCamera className={`w-4 h-4 ${isSwitchingCamera ? 'animate-spin motion-reduce:animate-none text-brand-300' : ''}`} />
+                      </button>
+                    )}
                   </>
                 ) : (
                   <div className="w-full h-full flex flex-col items-center justify-center bg-deep-900 text-white/50 text-xs">
@@ -423,6 +529,20 @@ export default function CallModal() {
                     <span>Camera Off</span>
                   </div>
                 )}
+              </div>
+            )}
+            {/* Accessible live announcement for camera switches */}
+            <span className="sr-only" aria-live="polite">
+              {cameraSwitchNotice}
+            </span>
+
+            {/* Optional Debug Timing Overlay (?debugCalls=1 only) */}
+            {showDebugOverlay && lastSwitchTiming && (
+              <div className="absolute bottom-24 left-3 z-40 p-2.5 rounded-xl bg-black/80 text-white text-[11px] font-mono space-y-0.5 pointer-events-none">
+                <div>gum: {Math.round((lastSwitchTiming.gumDoneAt || 0) - lastSwitchTiming.pressedAt)} ms</div>
+                <div>replaceTrack: {Math.round((lastSwitchTiming.replaceTrackDoneAt || 0) - (lastSwitchTiming.gumDoneAt || 0))} ms</div>
+                {firstFrameMs !== null && <div>firstFrame: {firstFrameMs} ms</div>}
+                <div>renegotiated: {String(lastSwitchTiming.renegotiated)}</div>
               </div>
             )}
           </div>

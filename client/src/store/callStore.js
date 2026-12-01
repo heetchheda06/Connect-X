@@ -1,6 +1,8 @@
 import { create } from 'zustand';
+import { toast } from 'react-hot-toast';
 import { useSocketStore } from './socketStore.js';
 import { getIceServersApi } from '../api/chat.api.js';
+import { cameraSwitcher } from '../webrtc/CameraSwitcher.js';
 
 let peerConnection = null;
 let pendingIceCandidates = [];
@@ -15,6 +17,10 @@ export const useCallStore = create((set, get) => ({
   isScreenSharing: false,
   facingMode: 'user', // 'user' (front) | 'environment' (rear)
   isSwitchingCamera: false,
+  availableCameras: [],
+  hasMultipleCameras: true,
+  lastSwitchTiming: null,
+  cameraSwitchNotice: '',
   callDuration: 0,
   timerInterval: null,
 
@@ -66,6 +72,26 @@ export const useCallStore = create((set, get) => ({
         isSwitchingCamera: false,
         callDuration: 0,
       });
+
+      if (incomingCall.type === 'video') {
+        cameraSwitcher
+          .init(stream, (devices) =>
+            set({ availableCameras: devices, hasMultipleCameras: devices.length > 1 })
+          )
+          .then((devices) =>
+            set({ availableCameras: devices, hasMultipleCameras: devices.length > 1 })
+          );
+      }
+
+      if (type === 'video') {
+        cameraSwitcher
+          .init(stream, (devices) =>
+            set({ availableCameras: devices, hasMultipleCameras: devices.length > 1 })
+          )
+          .then((devices) =>
+            set({ availableCameras: devices, hasMultipleCameras: devices.length > 1 })
+          );
+      }
 
       socket.emit('call:invite', {
         conversationId,
@@ -133,6 +159,16 @@ export const useCallStore = create((set, get) => ({
         isSwitchingCamera: false,
         callDuration: 0,
       });
+
+      if (incomingCall.type === 'video') {
+        cameraSwitcher
+          .init(stream, (devices) =>
+            set({ availableCameras: devices, hasMultipleCameras: devices.length > 1 })
+          )
+          .then((devices) =>
+            set({ availableCameras: devices, hasMultipleCameras: devices.length > 1 })
+          );
+      }
 
       socket.emit('call:accept', { callId: incomingCall.callId });
       await get().initPeerConnection(incomingCall.caller._id);
@@ -380,88 +416,62 @@ export const useCallStore = create((set, get) => ({
     }
   },
 
-  // Switch Camera between Front (user) and Rear (environment)
-  switchCamera: async () => {
-    const { localStream, facingMode, isCameraOff, isSwitchingCamera } = get();
-    if (!localStream || isSwitchingCamera) return;
+  // Fast camera switch using RTCRtpSender.replaceTrack() with zero renegotiation
+  switchCamera: async (targetDeviceId = null) => {
+    const { localStream, facingMode, isCameraOff, isSwitchingCamera, activeCall } = get();
+    if (!localStream || isSwitchingCamera) return { ok: false, skipped: true };
 
     if (isCameraOff) {
       get().toggleCamera();
     }
 
-    set({ isSwitchingCamera: true });
-    const nextFacingMode = facingMode === 'user' ? 'environment' : 'user';
-
-    try {
-      const oldVideoTrack = localStream.getVideoTracks()[0];
-      let newStream = null;
-
-      // 1. Try mobile-standard ideal facingMode constraint
-      try {
-        newStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: nextFacingMode } },
-        });
-      } catch (e1) {
-        // 2. Fallback: inspect connected devices and pick alternate camera
-        try {
-          const devices = await navigator.mediaDevices.enumerateDevices();
-          const videoDevices = devices.filter((d) => d.kind === 'videoinput');
-          const currentDeviceId = oldVideoTrack?.getSettings?.()?.deviceId;
-          const alternate = videoDevices.find((d) => d.deviceId && d.deviceId !== currentDeviceId);
-          if (alternate) {
-            newStream = await navigator.mediaDevices.getUserMedia({
-              video: { deviceId: { exact: alternate.deviceId } },
-            });
-          }
-        } catch (e2) {}
-
-        // 3. Fallback: unconstrained video
-        if (!newStream) {
-          newStream = await navigator.mediaDevices.getUserMedia({ video: true });
-        }
-      }
-
-      if (!newStream) {
-        throw new Error('Unable to switch camera');
-      }
-
-      const newVideoTrack = newStream.getVideoTracks()[0];
-      if (!newVideoTrack) {
-        throw new Error('No video track available from switched camera');
-      }
-
-      // Stop previous video track
-      if (oldVideoTrack) {
-        oldVideoTrack.stop();
-        localStream.removeTrack(oldVideoTrack);
-      }
-
-      // Attach new video track to existing stream
-      localStream.addTrack(newVideoTrack);
-
-      // Replace track on WebRTC peer connection so remote participant sees switched camera
-      if (peerConnection) {
-        const videoSender = peerConnection.getSenders().find((s) => s.track?.kind === 'video');
-        if (videoSender) {
-          await videoSender.replaceTrack(newVideoTrack);
-        }
-      }
-
-      // Recreate MediaStream reference to trigger React hook re-renders
-      const updatedStream = new MediaStream([
-        ...localStream.getAudioTracks(),
-        newVideoTrack,
-      ]);
-
-      set({
-        localStream: updatedStream,
-        facingMode: nextFacingMode,
-        isSwitchingCamera: false,
+    set({ isSwitchingCamera: true, cameraSwitchNotice: '' });
+    const socket = useSocketStore.getState().socket;
+    if (socket && activeCall?.callId && activeCall?.peer?._id) {
+      socket.emit('call:media-state', {
+        callId: activeCall.callId,
+        targetUserId: activeCall.peer._id,
+        isCameraSwitching: true,
       });
-    } catch (err) {
-      console.error('[WebRTC Error] switchCamera:', err.message);
-      set({ isSwitchingCamera: false });
     }
+
+    const result = await cameraSwitcher.switchCamera({
+      localStream,
+      peerConnection,
+      currentFacing: facingMode,
+      targetDeviceId,
+    });
+
+    if (socket && activeCall?.callId && activeCall?.peer?._id) {
+      socket.emit('call:media-state', {
+        callId: activeCall.callId,
+        targetUserId: activeCall.peer._id,
+        isCameraSwitching: false,
+      });
+    }
+
+    if (result.ok) {
+      set({
+        facingMode: result.facingMode,
+        isSwitchingCamera: false,
+        lastSwitchTiming: result.timing,
+        cameraSwitchNotice:
+          result.facingMode === 'environment'
+            ? 'Now using the back camera'
+            : 'Now using the front camera',
+      });
+      return result;
+    }
+
+    const errorMessage = result.permissionDenied
+      ? 'Camera access was turned off. Allow camera access in your browser settings, then try again.'
+      : "We couldn't switch the camera. Try again.";
+    toast.error(errorMessage);
+    set({
+      isSwitchingCamera: false,
+      lastSwitchTiming: result.timing || null,
+    });
+    return result;
   },
 
   // Toggle Screen Share
@@ -525,6 +535,8 @@ export const useCallStore = create((set, get) => ({
       clearInterval(timerInterval);
     }
 
+    cameraSwitcher.dispose();
+
     set({
       activeCall: null,
       incomingCall: null,
@@ -535,6 +547,10 @@ export const useCallStore = create((set, get) => ({
       isScreenSharing: false,
       facingMode: 'user',
       isSwitchingCamera: false,
+      availableCameras: [],
+      hasMultipleCameras: true,
+      lastSwitchTiming: null,
+      cameraSwitchNotice: '',
       callDuration: 0,
       timerInterval: null,
     });
