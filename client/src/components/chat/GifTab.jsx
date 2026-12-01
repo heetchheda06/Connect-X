@@ -19,10 +19,15 @@ import {
   searchGifsV2Api,
   suggestGifsApi,
   getGifRecentsApi,
+  addGifRecentApi,
   getGifFavoritesApi,
+  addGifFavoriteApi,
+  removeGifFavoriteApi,
 } from '../../api/gif.api.js';
+import { useAuthStore } from '../../store/authStore.js';
 
 const RECENT_SEARCHES_KEY = 'connectx_gif_recent_searches';
+const SYNC_CHANNEL = 'connectx_gif_sync';
 const MAX_RECENT_SEARCHES = 8;
 
 function loadRecentSearches() {
@@ -50,13 +55,34 @@ function saveRecentSearch(term) {
   return next;
 }
 
-export default function GifTab({ isVisible, onSelectGif }) {
+export default function GifTab({ isVisible, onSelectGif, onClose }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language === 'hi' ? 'hi' : 'en';
+  const user = useAuthStore((s) => s.user);
+
+  // Respect user gifAutoPlay setting and prefers-reduced-motion
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return undefined;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const handler = (e) => setPrefersReducedMotion(e.matches);
+    mq.addEventListener?.('change', handler);
+    return () => mq.removeEventListener?.('change', handler);
+  }, []);
+
+  const autoPlay = user?.gifAutoPlay !== false && !prefersReducedMotion;
 
   // Navigation & chip state
   const [selectedChip, setSelectedChip] = useState('trending'); // 'trending' | 'recent' | 'favorites' | categoryId
   const [showAllCategories, setShowAllCategories] = useState(false);
+
+  // Favorites state
+  const [favoriteIds, setFavoriteIds] = useState(() => new Set());
 
   // Search state
   const [searchInput, setSearchInput] = useState('');
@@ -105,6 +131,54 @@ export default function GifTab({ isVisible, onSelectGif }) {
       scrollContainerRef.current.scrollTop = savedScrollTopRef.current;
     }
   }, [isVisible]);
+
+  // Fetch favorites once and sync across tabs
+  const refreshFavorites = useCallback(() => {
+    getGifFavoritesApi()
+      .then((res) => {
+        if (res.success && Array.isArray(res.data?.favorites)) {
+          setFavoriteIds(new Set(res.data.favorites.map((f) => f.providerId)));
+          if (selectedChip === 'favorites') {
+            setGifs(res.data.favorites.map((f) => ({ ...f, id: f.providerId })));
+          }
+        }
+      })
+      .catch(() => {});
+  }, [selectedChip]);
+
+  useEffect(() => {
+    if (!isVisible) return;
+    refreshFavorites();
+  }, [isVisible, refreshFavorites]);
+
+  useEffect(() => {
+    let channel = null;
+    if (typeof BroadcastChannel !== 'undefined') {
+      channel = new BroadcastChannel(SYNC_CHANNEL);
+      channel.onmessage = () => refreshFavorites();
+    }
+    const onStorage = (e) => {
+      if (e.key === SYNC_CHANNEL) refreshFavorites();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => {
+      channel?.close();
+      window.removeEventListener('storage', onStorage);
+    };
+  }, [refreshFavorites]);
+
+  const broadcastSync = () => {
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        const ch = new BroadcastChannel(SYNC_CHANNEL);
+        ch.postMessage({ type: 'gif_sync', at: Date.now() });
+        ch.close();
+      }
+      localStorage.setItem(SYNC_CHANNEL, String(Date.now()));
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   // Fetch curated categories once
   useEffect(() => {
@@ -271,6 +345,53 @@ export default function GifTab({ isVisible, onSelectGif }) {
       next.add(gifId);
       return next;
     });
+    if (favoriteIds.has(gifId)) {
+      removeGifFavoriteApi(gifId)
+        .then(() => {
+          setFavoriteIds((prev) => {
+            const next = new Set(prev);
+            next.delete(gifId);
+            return next;
+          });
+          broadcastSync();
+        })
+        .catch(() => {});
+    }
+  };
+
+  const handleToggleFavorite = async (gif) => {
+    const id = gif.id || gif.providerId;
+    if (!id) return;
+    const currentlyFav = favoriteIds.has(id);
+
+    setFavoriteIds((prev) => {
+      const next = new Set(prev);
+      if (currentlyFav) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+    if (currentlyFav && selectedChip === 'favorites') {
+      setGifs((prev) => prev.filter((item) => item.id !== id));
+    }
+
+    try {
+      if (currentlyFav) {
+        await removeGifFavoriteApi(id);
+      } else {
+        await addGifFavoriteApi(gif);
+      }
+      broadcastSync();
+    } catch {
+      refreshFavorites();
+    }
+  };
+
+  const handleSelectGifAndTrack = (gif) => {
+    addGifRecentApi(gif)
+      .then(() => broadcastSync())
+      .catch(() => {});
+    onSelectGif(gif);
   };
 
   const matchingCategories = useMemo(() => {
@@ -617,8 +738,12 @@ export default function GifTab({ isVisible, onSelectGif }) {
               <GifMasonryGrid
                 gifs={visibleGifs}
                 loading={loading}
-                onSelectGif={onSelectGif}
+                favoriteIds={favoriteIds}
+                autoPlay={autoPlay}
+                onSelectGif={handleSelectGifAndTrack}
+                onToggleFavorite={handleToggleFavorite}
                 onTileError={handleTileError}
+                onClose={onClose}
               />
               {hasMore && <div ref={sentinelRef} className="h-4" />}
               {loadingMore && (

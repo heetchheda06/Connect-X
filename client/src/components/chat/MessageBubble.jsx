@@ -4,6 +4,7 @@ import { formatFileSize, isImageFile, getMediaUrl } from '../../utils/file.js';
 import { useAiStore } from '../../store/aiStore.js';
 import { useTranslationStore } from '../../store/translationStore.js';
 import { useChatStore } from '../../store/chatStore.js';
+import { useAuthStore } from '../../store/authStore.js';
 import VoicePlayer from './VoicePlayer.jsx';
 import { 
   Check, 
@@ -37,7 +38,8 @@ import {
   PhoneOutgoing,
   ExternalLink,
   Globe,
-  BarChart2
+  BarChart2,
+  Play
 } from 'lucide-react';
 import { 
   starMessageApi, 
@@ -50,6 +52,68 @@ import {
 import { toast } from 'react-hot-toast';
 
 const QUICK_REACTIONS = ['❤️', '👍', '😂', '😮', '😢', '🙏'];
+
+function GifBubblePlayer({ attachment }) {
+  const user = useAuthStore((s) => s.user);
+  const [failed, setFailed] = useState(false);
+  const [playing, setPlaying] = useState(() => {
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return user?.gifAutoPlay !== false && !reduced;
+  });
+
+  const width = Number(attachment.width) > 0 ? Number(attachment.width) : 300;
+  const height = Number(attachment.height) > 0 ? Number(attachment.height) : 200;
+  const aspectRatio = `${width} / ${height}`;
+  const label = attachment.name || 'GIF';
+
+  if (failed) {
+    return (
+      <div
+        style={{ aspectRatio }}
+        className="mb-2 w-full max-w-[280px] rounded-xl border border-border-main/50 bg-surface-alt flex flex-col items-center justify-center p-4 text-center text-xs text-text-muted"
+      >
+        <span className="font-semibold">GIF unavailable</span>
+        {label !== 'GIF' && <span className="text-[11px] mt-0.5 line-clamp-1">{label}</span>}
+      </div>
+    );
+  }
+
+  const displaySrc = !playing && attachment.stillUrl ? attachment.stillUrl : attachment.url;
+
+  return (
+    <div
+      style={{ aspectRatio }}
+      onClick={() => {
+        if (!playing) setPlaying(true);
+      }}
+      className="mb-2 w-full max-w-[280px] max-h-72 overflow-hidden rounded-xl border border-border-main/50 relative bg-surface-alt cursor-pointer"
+    >
+      <img
+        src={displaySrc}
+        alt={label}
+        onError={() => setFailed(true)}
+        className="w-full h-full object-cover rounded-xl"
+        loading="lazy"
+      />
+      <span className="absolute bottom-2 left-2 px-1.5 py-0.5 rounded-md bg-black/70 text-white font-bold text-[9px]">
+        GIF
+      </span>
+      {!playing && (
+        <span
+          aria-label="Tap to play GIF"
+          className="absolute inset-0 flex items-center justify-center bg-black/25"
+        >
+          <span className="w-10 h-10 rounded-full bg-black/70 text-white flex items-center justify-center">
+            <Play className="w-4 h-4 fill-current ml-0.5" />
+          </span>
+        </span>
+      )}
+    </div>
+  );
+}
 
 const safeText = (val) => {
   if (!val) return '';
@@ -402,17 +466,7 @@ export default function MessageBubble({
 
                 {/* GIF Player */}
                 {isGif && attachment && (
-                  <div className="mb-2 overflow-hidden rounded-xl border border-border-main/50 relative">
-                    <img
-                      src={attachment.url}
-                      alt={attachment.name || 'GIF'}
-                      className="max-h-72 w-full object-cover rounded-xl"
-                      loading="lazy"
-                    />
-                    <span className="absolute bottom-2 left-2 px-1.5 py-0.5 rounded-md bg-black/70 text-white font-bold text-[9px]">
-                      GIF
-                    </span>
-                  </div>
+                  <GifBubblePlayer attachment={attachment} />
                 )}
 
                 {/* Poll Card */}

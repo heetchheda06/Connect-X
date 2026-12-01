@@ -204,6 +204,22 @@ ConnectX/
 
 ---
 
+## 🎞️ GIF Panel Configuration, Limits & Attribution
+
+ConnectX uses a swappable server-side GIF provider (`GIF_PROVIDER=giphy` by default) so the API key never reaches the browser.
+
+- **Environment variables (`server/.env`):**
+  - `GIF_PROVIDER=giphy`
+  - `GIPHY_API_KEY=<your-giphy-api-key>` (when omitted, ConnectX serves a small verified fallback set)
+  - `GIF_DEFAULT_RATING=g` (family-friendly default; users can adjust in Settings)
+  - `GIF_CACHE_TTL_COVERS_SEC=86400` (24 hours for category cover GIFs)
+  - `GIF_CACHE_TTL_LISTS_SEC=900` (15 minutes for trending and category pages)
+  - `GIF_CACHE_TTL_SEARCH_SEC=300` (5 minutes for search and autocomplete)
+- **Provider limits:** GIPHY **Beta / Development** keys are limited to **100 requests per hour**. For production traffic, apply for a **Production Key** in the GIPHY Developer Portal. Server-side caching and rate-limit fallback (`"Showing saved results"`) protect against quota exhaustion.
+- **Attribution:** The GIF panel footer displays `"Powered by GIPHY"` as required by GIPHY's API terms.
+
+---
+
 ## 📄 License
 This project is open-source and available under the [MIT License](LICENSE).
 

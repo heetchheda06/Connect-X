@@ -81,6 +81,8 @@ export default function SettingsModal({ isOpen, onClose }) {
     enterIsSend: true,
     keepChatsArchived: true,
     linkPreviews: true,
+    gifFamilyFriendly: true,
+    gifAutoPlay: true,
     defaultWallpaper: 'default',
   });
 
@@ -287,11 +289,15 @@ export default function SettingsModal({ isOpen, onClose }) {
 
   const handleSaveChatPrefs = async (updated) => {
     setChatPrefs(updated);
+    useAuthStore.getState().updateUser({
+      gifFamilyFriendly: updated.gifFamilyFriendly,
+      gifAutoPlay: updated.gifAutoPlay,
+    });
     try {
       await updateChatPreferencesApi(updated);
-      toast.success('Chat preferences saved 💬');
+      toast.success('Chat settings saved');
     } catch (err) {
-      toast.error('Failed to update chat preferences');
+      toast.error("We couldn't save your chat settings. Please try again.");
     }
   };
 
@@ -889,6 +895,32 @@ export default function SettingsModal({ isOpen, onClose }) {
                               type="checkbox"
                               checked={chatPrefs.linkPreviews}
                               onChange={(e) => handleSaveChatPrefs({ ...chatPrefs, linkPreviews: e.target.checked })}
+                              className="w-4 h-4 rounded text-brand-500 focus:ring-brand-400 cursor-pointer"
+                            />
+                          </div>
+
+                          <div className="flex items-center justify-between p-3 rounded-2xl bg-surface-alt border border-border-main">
+                            <div>
+                              <p className="text-xs font-semibold text-text-primary">{t('gifs.familyFriendly')}</p>
+                              <span className="text-[11px] text-text-muted">{t('gifs.familyFriendlyDesc')}</span>
+                            </div>
+                            <input
+                              type="checkbox"
+                              checked={chatPrefs.gifFamilyFriendly !== false}
+                              onChange={(e) => handleSaveChatPrefs({ ...chatPrefs, gifFamilyFriendly: e.target.checked })}
+                              className="w-4 h-4 rounded text-brand-500 focus:ring-brand-400 cursor-pointer"
+                            />
+                          </div>
+
+                          <div className="flex items-center justify-between p-3 rounded-2xl bg-surface-alt border border-border-main">
+                            <div>
+                              <p className="text-xs font-semibold text-text-primary">{t('gifs.autoPlay')}</p>
+                              <span className="text-[11px] text-text-muted">{t('gifs.autoPlayDesc')}</span>
+                            </div>
+                            <input
+                              type="checkbox"
+                              checked={chatPrefs.gifAutoPlay !== false}
+                              onChange={(e) => handleSaveChatPrefs({ ...chatPrefs, gifAutoPlay: e.target.checked })}
                               className="w-4 h-4 rounded text-brand-500 focus:ring-brand-400 cursor-pointer"
                             />
                           </div>

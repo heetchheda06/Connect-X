@@ -144,7 +144,7 @@ export const updateNotificationSettings = async (req, res, next) => {
 export const getChatPreferences = async (req, res, next) => {
   try {
     const user = await User.findById(req.user._id)
-      .select('defaultWallpaper enterIsSend keepChatsArchived')
+      .select('defaultWallpaper enterIsSend keepChatsArchived gifFamilyFriendly gifAutoPlay')
       .lean();
 
     return res.status(200).json({
@@ -153,6 +153,8 @@ export const getChatPreferences = async (req, res, next) => {
         defaultWallpaper: user.defaultWallpaper || '',
         enterIsSend: user.enterIsSend !== false,
         keepChatsArchived: user.keepChatsArchived !== false,
+        gifFamilyFriendly: user.gifFamilyFriendly !== false,
+        gifAutoPlay: user.gifAutoPlay !== false,
       },
     });
   } catch (error) {
@@ -162,7 +164,7 @@ export const getChatPreferences = async (req, res, next) => {
 
 export const updateChatPreferences = async (req, res, next) => {
   try {
-    const { defaultWallpaper, enterIsSend, keepChatsArchived } = req.body;
+    const { defaultWallpaper, enterIsSend, keepChatsArchived, gifFamilyFriendly, gifAutoPlay } = req.body;
 
     const user = await User.findById(req.user._id);
     if (!user) {
@@ -172,6 +174,8 @@ export const updateChatPreferences = async (req, res, next) => {
     if (typeof defaultWallpaper === 'string') user.defaultWallpaper = defaultWallpaper;
     if (typeof enterIsSend === 'boolean') user.enterIsSend = enterIsSend;
     if (typeof keepChatsArchived === 'boolean') user.keepChatsArchived = keepChatsArchived;
+    if (typeof gifFamilyFriendly === 'boolean') user.gifFamilyFriendly = gifFamilyFriendly;
+    if (typeof gifAutoPlay === 'boolean') user.gifAutoPlay = gifAutoPlay;
 
     await user.save();
 
@@ -182,6 +186,8 @@ export const updateChatPreferences = async (req, res, next) => {
         defaultWallpaper: user.defaultWallpaper,
         enterIsSend: user.enterIsSend,
         keepChatsArchived: user.keepChatsArchived,
+        gifFamilyFriendly: user.gifFamilyFriendly,
+        gifAutoPlay: user.gifAutoPlay,
       },
     });
   } catch (error) {

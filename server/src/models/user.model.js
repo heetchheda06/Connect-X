@@ -256,6 +256,14 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    gifFamilyFriendly: {
+      type: Boolean,
+      default: true,
+    },
+    gifAutoPlay: {
+      type: Boolean,
+      default: true,
+    },
     // Admin, Safety & Moderation
     role: {
       type: String,

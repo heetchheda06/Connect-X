@@ -144,6 +144,7 @@ export default function MediaPickerPanel({
       {activeTab === 'gif' && (
         <GifTab
           isVisible={isOpen && activeTab === 'gif'}
+          onClose={onClose}
           onSelectGif={(g) => {
             onSelectGif({ ...g, url: g.sendUrl || g.url });
             onClose();

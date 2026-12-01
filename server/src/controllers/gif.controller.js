@@ -11,7 +11,7 @@ const MAX_RECENTS = 30;
 const MAX_FAVORITES = 200;
 
 function resolveRating(req) {
-  const familyFriendly = req.user?.settings?.gifFamilyFriendly;
+  const familyFriendly = req.user?.gifFamilyFriendly;
   if (familyFriendly === false) {
     return 'pg-13';
   }
