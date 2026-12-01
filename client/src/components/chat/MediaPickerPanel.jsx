@@ -1,14 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import EmojiPicker from 'emoji-picker-react';
-import { Search, Smile, Image as ImageIcon, Sparkles, Star, Clock, X } from 'lucide-react';
+import { Smile, Image as ImageIcon, Sparkles, Star, Clock, X } from 'lucide-react';
 import {
   getStickerPacksApi,
   getStickersInPackApi,
   getRecentsAndFavoritesApi,
-  getTrendingGifsApi,
-  searchGifsApi,
 } from '../../api/chat.api.js';
 import { getMediaUrl } from '../../utils/file.js';
+import GifTab from './GifTab.jsx';
 
 export default function MediaPickerPanel({
   isOpen,
@@ -19,11 +18,6 @@ export default function MediaPickerPanel({
 }) {
   const [activeTab, setActiveTab] = useState('emoji'); // 'emoji' | 'gif' | 'sticker'
 
-  // GIF states
-  const [gifQuery, setGifQuery] = useState('');
-  const [gifs, setGifs] = useState([]);
-  const [loadingGifs, setLoadingGifs] = useState(false);
-
   // Sticker states
   const [stickerPacks, setStickerPacks] = useState([]);
   const [activePackId, setActivePackId] = useState(null);
@@ -32,51 +26,12 @@ export default function MediaPickerPanel({
   const [recents, setRecents] = useState([]);
   const [loadingStickers, setLoadingStickers] = useState(false);
 
-  // Load GIF trending on first open of gif tab
-  useEffect(() => {
-    if (isOpen && activeTab === 'gif' && gifs.length === 0) {
-      loadTrendingGifs();
-    }
-  }, [isOpen, activeTab]);
-
   // Load stickers on first open of sticker tab
   useEffect(() => {
     if (isOpen && activeTab === 'sticker' && stickerPacks.length === 0) {
       loadStickerPacks();
     }
   }, [isOpen, activeTab]);
-
-  const loadTrendingGifs = async () => {
-    try {
-      setLoadingGifs(true);
-      const res = await getTrendingGifsApi(24);
-      if (res.success && res.data?.gifs) {
-        setGifs(res.data.gifs);
-      }
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoadingGifs(false);
-    }
-  };
-
-  const handleGifSearch = async (e) => {
-    e.preventDefault();
-    if (!gifQuery.trim()) {
-      return loadTrendingGifs();
-    }
-    try {
-      setLoadingGifs(true);
-      const res = await searchGifsApi(gifQuery, 24);
-      if (res.success && res.data?.gifs) {
-        setGifs(res.data.gifs);
-      }
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoadingGifs(false);
-    }
-  };
 
   const loadStickerPacks = async () => {
     try {
@@ -116,10 +71,12 @@ export default function MediaPickerPanel({
     }
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div className="absolute bottom-16 right-0 sm:right-4 z-40 w-[95vw] sm:w-[380px] h-[440px] bg-surface rounded-3xl shadow-2xl border border-border-main flex flex-col overflow-hidden animate-scale-in select-none">
+    <div
+      className={`absolute bottom-16 right-0 sm:right-4 z-40 w-[95vw] sm:w-[440px] h-[460px] bg-surface rounded-3xl shadow-2xl border border-border-main flex-col overflow-hidden animate-scale-in select-none ${
+        isOpen ? 'flex' : 'hidden'
+      }`}
+    >
       {/* Top Tab Bar */}
       <div className="flex items-center justify-between px-3 py-2 border-b border-border-main/70 bg-surface-alt/50">
         <div className="flex items-center gap-1">
@@ -183,50 +140,15 @@ export default function MediaPickerPanel({
         </div>
       )}
 
-      {/* Tab 2: GIFs Search & Grid */}
+      {/* Tab 2: GIFs Categories, Search & Grid */}
       {activeTab === 'gif' && (
-        <div className="flex-1 flex flex-col overflow-hidden p-2">
-          <form onSubmit={handleGifSearch} className="relative mb-2">
-            <input
-              type="text"
-              value={gifQuery}
-              onChange={(e) => setGifQuery(e.target.value)}
-              placeholder="Search trending GIFs..."
-              className="w-full pl-8 pr-3 py-1.5 text-xs bg-surface-alt border border-border-main rounded-button text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-brand-400"
-            />
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-text-muted" />
-          </form>
-
-          <div className="flex-1 overflow-y-auto grid grid-cols-2 gap-2 p-1 no-scrollbar">
-            {loadingGifs ? (
-              <div className="col-span-2 py-10 text-center text-xs text-text-muted">
-                Loading GIFs...
-              </div>
-            ) : gifs.length > 0 ? (
-              gifs.map((g) => (
-                <div
-                  key={g.id}
-                  onClick={() => {
-                    onSelectGif(g);
-                    onClose();
-                  }}
-                  className="group relative rounded-xl overflow-hidden aspect-[4/3] bg-surface-alt cursor-pointer hover:ring-2 hover:ring-brand-400 transition-all"
-                >
-                  <img
-                    src={g.previewUrl || g.url}
-                    alt={g.title}
-                    className="w-full h-full object-cover transition-transform group-hover:scale-105"
-                    loading="lazy"
-                  />
-                </div>
-              ))
-            ) : (
-              <div className="col-span-2 py-10 text-center text-xs text-text-muted">
-                No GIFs found
-              </div>
-            )}
-          </div>
-        </div>
+        <GifTab
+          isVisible={isOpen && activeTab === 'gif'}
+          onSelectGif={(g) => {
+            onSelectGif({ ...g, url: g.sendUrl || g.url });
+            onClose();
+          }}
+        />
       )}
 
       {/* Tab 3: Stickers */}

@@ -24,6 +24,12 @@ dist/
 client/dist/
 build/
 
+# Database backups & local seed credentials
+backups/
+server/backups/
+seed-credentials.local.txt
+server/seed-credentials.local.txt
+
 # Logs
 *.log
 npm-debug.log*

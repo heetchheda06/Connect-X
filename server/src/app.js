@@ -27,6 +27,7 @@ import blockRoutes from './routes/block.routes.js';
 import reportRoutes from './routes/report.routes.js';
 import settingsRoutes from './routes/settings.routes.js';
 import stickerRoutes from './routes/sticker.routes.js';
+import gifRoutes from './routes/gif.routes.js';
 import callRoutes from './routes/call.routes.js';
 import adminRoutes from './routes/admin.routes.js';
 import supportRoutes from './routes/support.routes.js';
@@ -161,6 +162,7 @@ export const createApp = () => {
   app.use('/api/reports', reportRoutes);
   app.use('/api/settings', settingsRoutes);
   app.use('/api/stickers', stickerRoutes);
+  app.use('/api/gifs', gifRoutes);
   app.use('/api/calls', callRoutes);
   app.use('/api/support', supportRoutes);
   app.use('/api/push', pushRoutes);

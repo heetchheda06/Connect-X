@@ -4,6 +4,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { Server as SocketIOServer } from 'socket.io';
 import { env, validateEnv } from './config/env.js';
+import { validateGifCategories } from './config/gifCategories.js';
 import { connectDB } from './config/db.js';
 import { createApp } from './app.js';
 import { socketAuthMiddleware } from './sockets/socket.auth.js';
@@ -18,8 +19,9 @@ import logger from './utils/logger.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-// Validate critical environment variables
+// Validate critical environment variables and curated GIF categories
 validateEnv();
+validateGifCategories();
 
 // Initialize Firebase Admin SDK
 initFirebaseAdmin();

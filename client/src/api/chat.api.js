@@ -369,12 +369,12 @@ export const recordStickerUsedApi = async (stickerId) => {
 };
 
 export const getTrendingGifsApi = async (limit = 20, offset = 0) => {
-  const response = await api.get('/stickers/gifs/trending', { params: { limit, offset } });
+  const response = await api.get('/gifs/trending', { params: { limit, cursor: offset } });
   return response.data;
 };
 
 export const searchGifsApi = async (q, limit = 20, offset = 0) => {
-  const response = await api.get('/stickers/gifs/search', { params: { q, limit, offset } });
+  const response = await api.get('/gifs/search', { params: { q, limit, cursor: offset } });
   return response.data;
 };
 

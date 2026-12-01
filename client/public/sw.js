@@ -1,5 +1,5 @@
 /* ConnectX Service Worker - Offline Shell & Web Push */
-const CACHE_NAME = 'connectx-cache-v1';
+const CACHE_NAME = 'connectx-cache-v2';
 const OFFLINE_URLS = ['/', '/index.html'];
 
 self.addEventListener('install', (event) => {
