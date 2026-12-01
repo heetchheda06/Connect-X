@@ -83,7 +83,7 @@ export const updatePrivacySettings = async (req, res, next) => {
   }
 };
 
-const ALLOWED_RINGTONES = ['ocean', 'wave', 'horizon', 'marina'];
+const ALLOWED_RINGTONES = ['ocean', 'wave', 'horizon', 'marina', 'serenade'];
 const ALLOWED_MESSAGE_TONES = ['bubble', 'chime', 'pulse', 'ripple'];
 
 const DEFAULT_SOUNDS = {

@@ -245,7 +245,7 @@ const userSchema = new mongoose.Schema(
       sounds: {
         callRingtone: {
           enabled: { type: Boolean, default: true },
-          tone: { type: String, enum: ['ocean', 'wave', 'horizon', 'marina'], default: 'ocean' },
+          tone: { type: String, enum: ['ocean', 'wave', 'horizon', 'marina', 'serenade'], default: 'ocean' },
         },
         messageSound: {
           enabled: { type: Boolean, default: true },

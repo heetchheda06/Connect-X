@@ -4,6 +4,7 @@ export const RINGTONE_PRESETS = [
   { id: 'wave', labelKey: 'sounds.tones.wave' },
   { id: 'horizon', labelKey: 'sounds.tones.horizon' },
   { id: 'marina', labelKey: 'sounds.tones.marina' },
+  { id: 'serenade', labelKey: 'sounds.tones.serenade' },
 ];
 
 export const MESSAGE_TONE_PRESETS = [
@@ -17,14 +18,45 @@ export const ALLOWED_RINGTONE_IDS = RINGTONE_PRESETS.map((t) => t.id);
 export const ALLOWED_MESSAGE_TONE_IDS = MESSAGE_TONE_PRESETS.map((t) => t.id);
 
 const PRESET_SPECS = {
-  // Ringtones (~3.2s including gentle pause for looping)
+  // Ringtones (~5.2s - 8.5s including gentle pause for looping)
   ocean: {
-    duration: 3.2,
+    duration: 5.2,
     notes: [
-      { freq: 523.25, start: 0.0, len: 0.35, gain: 0.22, type: 'sine' },
-      { freq: 659.25, start: 0.22, len: 0.35, gain: 0.22, type: 'sine' },
-      { freq: 783.99, start: 0.44, len: 0.45, gain: 0.24, type: 'triangle' },
-      { freq: 987.77, start: 0.72, len: 0.6, gain: 0.18, type: 'sine' },
+      { freq: 523.25, start: 0.0, len: 0.35, gain: 0.2, type: 'sine' },
+      { freq: 659.25, start: 0.24, len: 0.35, gain: 0.2, type: 'sine' },
+      { freq: 783.99, start: 0.48, len: 0.45, gain: 0.22, type: 'triangle' },
+      { freq: 987.77, start: 0.78, len: 0.65, gain: 0.18, type: 'sine' },
+      { freq: 783.99, start: 1.7, len: 0.35, gain: 0.2, type: 'sine' },
+      { freq: 880.0, start: 1.98, len: 0.35, gain: 0.2, type: 'sine' },
+      { freq: 1046.5, start: 2.26, len: 0.8, gain: 0.2, type: 'triangle' },
+    ],
+  },
+  serenade: {
+    duration: 8.5,
+    notes: [
+      // Phrase 1 (C major7 ascending)
+      { freq: 261.63, start: 0.0, len: 1.6, gain: 0.1, type: 'sine' },
+      { freq: 523.25, start: 0.0, len: 0.4, gain: 0.18, type: 'sine' },
+      { freq: 659.25, start: 0.32, len: 0.4, gain: 0.18, type: 'sine' },
+      { freq: 783.99, start: 0.64, len: 0.45, gain: 0.2, type: 'triangle' },
+      { freq: 987.77, start: 0.96, len: 0.7, gain: 0.18, type: 'sine' },
+      // Phrase 2 (A minor9 gentle answer)
+      { freq: 220.0, start: 1.85, len: 1.6, gain: 0.1, type: 'sine' },
+      { freq: 880.0, start: 1.85, len: 0.4, gain: 0.18, type: 'sine' },
+      { freq: 783.99, start: 2.2, len: 0.4, gain: 0.18, type: 'sine' },
+      { freq: 659.25, start: 2.55, len: 0.45, gain: 0.18, type: 'triangle' },
+      { freq: 587.33, start: 2.9, len: 0.65, gain: 0.16, type: 'sine' },
+      // Phrase 3 (F major7 lift)
+      { freq: 349.23, start: 3.75, len: 1.6, gain: 0.1, type: 'sine' },
+      { freq: 523.25, start: 3.75, len: 0.38, gain: 0.18, type: 'sine' },
+      { freq: 659.25, start: 4.08, len: 0.38, gain: 0.18, type: 'sine' },
+      { freq: 880.0, start: 4.4, len: 0.45, gain: 0.2, type: 'triangle' },
+      { freq: 783.99, start: 4.8, len: 0.65, gain: 0.18, type: 'sine' },
+      // Phrase 4 (G -> C warm resolution)
+      { freq: 392.0, start: 5.65, len: 1.4, gain: 0.1, type: 'sine' },
+      { freq: 659.25, start: 5.65, len: 0.35, gain: 0.18, type: 'sine' },
+      { freq: 587.33, start: 6.0, len: 0.35, gain: 0.18, type: 'sine' },
+      { freq: 523.25, start: 6.35, len: 0.95, gain: 0.2, type: 'triangle' },
     ],
   },
   wave: {
