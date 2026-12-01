@@ -14,3 +14,4 @@ export const unsubscribePushApi = async (endpoint) => {
   const response = await api.post('/push/unsubscribe', { endpoint });
   return response.data;
 };
+

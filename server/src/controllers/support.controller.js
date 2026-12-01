@@ -1,5 +1,5 @@
 import SupportTicket from '../models/supportTicket.model.js';
-import { emailQueue } from '../services/emailQueue.js';
+import { emailService } from '../services/emailService.js';
 
 export const createTicket = async (req, res) => {
   try {
@@ -21,7 +21,7 @@ export const createTicket = async (req, res) => {
     });
 
     // Send confirmation email asynchronously
-    emailQueue.enqueue({
+    emailService.queueEmail({
       to: ticket.email,
       template: 'supportTicketReceived',
       data: {

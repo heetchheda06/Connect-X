@@ -365,6 +365,39 @@ export const emailTemplates = {
       text: htmlToPlainText(html),
     };
   },
+
+  /**
+   * 12. Support Ticket Received
+   */
+  supportTicketReceived: ({ ticketId = '', subject: ticketSubject = '', category = 'general' }) => {
+    const subject = `[${env.appName} Support] Ticket Received: ${ticketSubject}`;
+    const supportUrl = `${env.clientUrl}/help`;
+    const contentHtml = `
+      <h2 style="margin: 0 0 16px 0; color: #0f172a; font-size: 20px;">We've Received Your Support Request</h2>
+      <p>Thank you for reaching out to ${env.appName} Support. Our team has received your ticket and will review it shortly.</p>
+      <div class="callout">
+        ${ticketId ? `<strong>🎫 Ticket ID:</strong> ${ticketId}<br>` : ''}
+        <strong>📂 Category:</strong> ${category}<br>
+        <strong>📝 Subject:</strong> ${ticketSubject}
+      </div>
+      <p>We'll get back to you at this email address as soon as possible.</p>
+    `;
+
+    const html = renderEmailLayout({
+      title: subject,
+      preheader: `Support ticket received: ${ticketSubject}`,
+      contentHtml,
+      actionUrl: supportUrl,
+      actionText: 'Visit Help Center',
+      footerNote: `${env.appName} Support Team.`,
+    });
+
+    return {
+      subject,
+      html,
+      text: htmlToPlainText(html),
+    };
+  },
 };
 
 export default emailTemplates;
