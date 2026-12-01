@@ -406,9 +406,9 @@ export default function CallModal() {
                       }
                     }}
                     disabled={isSwitchingCamera}
-                    aria-label="Switch camera"
+                    aria-label={t('calls.switchCamera')}
                     className="min-h-[44px] flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/20 hover:bg-white/30 md:backdrop-blur-sm text-white text-xs font-semibold border border-white/20 active:scale-95 transition-all shadow-md disabled:opacity-60"
-                    title="Switch camera"
+                    title={t('calls.switchCamera')}
                   >
                     <SwitchCamera className={`w-4 h-4 ${isSwitchingCamera ? 'animate-spin motion-reduce:animate-none text-brand-300' : ''}`} />
                     <span className="text-[11px] font-medium">{facingMode === 'user' ? 'Rear' : 'Front'}</span>
@@ -503,7 +503,7 @@ export default function CallModal() {
                     )}
                     {showSlowSwitchLabel && (
                       <span className="absolute bottom-1.5 inset-x-1.5 text-center px-1.5 py-0.5 rounded-md bg-black/70 text-white text-[10px] font-medium">
-                        Switching camera…
+                        {t('calls.switchingCamera')}
                       </span>
                     )}
                     {/* Quick switch button overlaid on self-view */}
@@ -515,9 +515,9 @@ export default function CallModal() {
                           handleSwitchCamera();
                         }}
                         disabled={isSwitchingCamera}
-                        aria-label="Switch camera"
+                        aria-label={t('calls.switchCamera')}
                         className="absolute top-1.5 left-1.5 min-w-[44px] min-h-[44px] p-2 rounded-full bg-black/60 md:backdrop-blur-sm text-white hover:bg-black/80 active:scale-90 transition-all shadow-md flex items-center justify-center"
-                        title="Switch camera"
+                        title={t('calls.switchCamera')}
                       >
                         <SwitchCamera className={`w-4 h-4 ${isSwitchingCamera ? 'animate-spin motion-reduce:animate-none text-brand-300' : ''}`} />
                       </button>

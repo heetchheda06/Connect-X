@@ -21,6 +21,7 @@ export const useCallStore = create((set, get) => ({
   hasMultipleCameras: true,
   lastSwitchTiming: null,
   cameraSwitchNotice: '',
+  remoteCameraSwitching: false,
   callDuration: 0,
   timerInterval: null,
 

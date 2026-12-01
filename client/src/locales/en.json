@@ -186,6 +186,15 @@
       "pulse": "Pulse",
       "ripple": "Ripple"
     }
+  },
+  "calls": {
+    "switchCamera": "Switch camera",
+    "switchingCamera": "Switching camera…",
+    "remoteSwitching": "Camera is switching",
+    "usingBack": "Now using the back camera",
+    "usingFront": "Now using the front camera",
+    "switchFailed": "We couldn't switch the camera. Try again.",
+    "permissionLost": "Camera access was turned off. Allow camera access in your browser settings, then try again."
   }
 }
 
