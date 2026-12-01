@@ -35,6 +35,8 @@ import DeleteChatModal from '../modals/DeleteChatModal.jsx';
 import DisappearingModal from '../modals/DisappearingModal.jsx';
 import WallpaperModal from '../modals/WallpaperModal.jsx';
 
+const EMPTY_MESSAGES = [];
+
 export default function ChatHeader({
   conversation,
   currentUserId,
@@ -48,7 +50,7 @@ export default function ChatHeader({
   const { settings: aiSettings, updateSettings: updateAiSettings, languages } = useAiStore();
   const { translateBatch } = useTranslationStore();
   const { startCall } = useCallStore();
-  const messages = useChatStore((state) => (conversation?._id && state.messagesByConv ? state.messagesByConv[conversation._id] : []) || []);
+  const messages = useChatStore((state) => (conversation?._id && state.messagesByConv?.[conversation._id]) || EMPTY_MESSAGES);
 
   const [currentAiMode, setCurrentAiMode] = useState(conversation?.ai?.mode || 'on_demand');
   const [isModeMenuOpen, setIsModeMenuOpen] = useState(false);
