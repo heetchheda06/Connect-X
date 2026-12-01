@@ -20,14 +20,14 @@ ConnectX is crafted from the ground up to feel distinct from standard messaging 
 
 | Layer | Technologies |
 |---|---|
-| **Frontend** | React 18, Vite, Tailwind CSS, Framer Motion, Zustand |
-| **Icons & UI** | Lucide React, `emoji-picker-react` (code-split chunk), `react-hot-toast` |
-| **Backend** | Node.js (ES Modules), Express.js |
-| **Realtime** | Socket.IO (handshake JWT auth, room broadcast, multi-socket presence) |
-| **Database** | MongoDB with Mongoose (compound indexes, directKey deduplication) |
-| **Auth & Security** | JWT (7-day bearer tokens), bcryptjs (salt 12), Helmet, Mongo Sanitize |
-| **File Storage** | Multer local storage (`/uploads`), abstracted behind a storage service layer |
-| **Date & Time** | `date-fns` for time grouping and 12-hour timestamps |
+| **Frontend** | React 18, Vite, Tailwind CSS, Framer Motion, Zustand, `react-i18next` (English & Hindi) |
+| **Icons & UI** | Lucide React, `emoji-picker-react`, `react-hot-toast`, Web Audio API (`OfflineAudioContext`) |
+| **Backend** | Node.js (ES Modules), Express.js, Pino structured logging, Nodemailer |
+| **Realtime & Calls** | Socket.IO (JWT handshake auth, multi-socket presence) & WebRTC (`RTCPeerConnection`, `replaceTrack`) |
+| **Database** | MongoDB with Mongoose (compound indexes, GridFS media fallback) |
+| **Auth & Security** | JWT (7-day bearer tokens), Firebase Admin (Google Sign-In), Speakeasy 2FA, bcryptjs, Helmet, Rate Limiting |
+| **AI & Push** | Google Gemini (`@google/genai`), Web Push (`web-push` VAPID) |
+| **Hosting** | Firebase Hosting (Frontend + PWA) & Render (Backend) |
 
 ---
 
@@ -72,9 +72,31 @@ ConnectX is crafted from the ground up to feel distinct from standard messaging 
 - **Documents:** PDF, Word, Excel, PowerPoint, Text, and ZIP files rendered as clean file cards with size badges and direct download buttons.
 - **Composer Enhancements:** Drag-and-drop dropzone, clipboard paste support, and real-time upload progress indicators (up to 10 MB per file).
 
-### 7. Message Deletion
-- **Delete for Me:** Instantly hides the message locally for the user.
-- **Delete for Everyone:** Available to the sender within 1 hour; live-syncs a "🚫 This message was deleted" placeholder across all active sockets.
+### 7. Message Deletion & Chat Controls
+- **Delete for Me / Delete for Everyone:** Delete for Everyone is available to the sender within 1 hour and live-syncs across all active sockets.
+- **Pin, Mute, Archive, Star, Forward & Mark Unread:** Full conversation and message organization, plus **Disappearing Messages** and **Custom Wallpapers**.
+- **Block & Unblock Contacts:** Block or unblock directly from the chat list menu, chat header menu, or Settings → Blocked Contacts.
+
+### 8. Voice & Video Calls (WebRTC)
+- **1-to-1 Voice & Video Calls:** Mute, camera toggle, screen sharing, and call history log.
+- **Fast Front/Rear Camera Switch:** Video-only `RTCRtpSender.replaceTrack()` with cached camera IDs, zero renegotiation, freeze-frame canvas overlay, and automatic 3-second recovery ([CameraSwitcher.js](client/src/webrtc/CameraSwitcher.js)).
+
+### 9. Call Ringtones & Notification Sounds
+- **Original Web Audio Synthesis:** 5 ringtones (`Ocean`, `Wave`, `Horizon`, `Marina`, `Serenade (Long tune)`) and 4 message tones (`Bubble`, `Chime`, `Pulse`, `Ripple`) with **all sounds ON by default**.
+- **Controls:** Per-type switches, group & open-chat toggles, volume slider, vibration, **Silence** button on incoming calls, single-tab ringing via `BroadcastChannel`, and Web Push `silent`/`vibrate` sync.
+
+### 10. Emojis, Curated GIF Categories & Vector Stickers
+- **GIF Panel:** 48 curated categories across 4 groups (*Feelings*, *Greetings and phrases*, *Actions*, *Fun and topics*), shortest-column masonry layout (zero overlap), search suggestions, infinite scroll, and synced Recent & Favorites.
+- **Family-Friendly & Auto-Play Controls:** Configurable in Settings → Chats & Wallpapers, plus `prefers-reduced-motion` support.
+
+### 11. ConnectX AI Insights
+- **Ask AI, Summaries & Catch-Up:** Ask questions about chat history with citations, catch up on unread messages, or generate study flashcards.
+- **Smart Replies, Tone Rewrite, Live Translation & Voice Transcription:** Powered by Gemini with per-chat AI modes (`Off`, `On-Demand`, `Auto`) and privacy/redaction controls.
+
+### 12. Security, Privacy, Admin & Responsive PWA
+- **Google Sign-In, 2FA (TOTP), Active Devices & Sessions:** Link Google accounts, manage devices, download a `.zip` data archive, or schedule account deletion (14-day grace period).
+- **Support, Legal & Admin Dashboard:** Built-in support ticket form, Terms/Privacy/Guidelines pages, and moderation dashboard.
+- **Mobile-First Responsive PWA:** Single-pane mobile Settings drill-down, bottom sheets, offline Service Worker, and English/Hindi (`react-i18next`) support.
 
 ---
 
@@ -192,15 +214,19 @@ ConnectX/
      - `CLIENT_URL`: URL of your deployed frontend (e.g., `https://connectx.vercel.app`)
      - `NODE_ENV`: `production`
 
-### Deploy Frontend (Vercel or Netlify)
-1. In [Vercel](https://vercel.com):
-   - **Root Directory:** `client`
-   - **Framework Preset:** `Vite`
-   - **Build Command:** `npm run build`
-   - **Output Directory:** `dist`
-   - **Environment Variables:**
-     - `VITE_API_BASE_URL`: Your deployed backend URL (e.g. `https://api-connectx.onrender.com/api`)
-     - `VITE_SOCKET_URL`: Your deployed backend URL (e.g. `https://api-connectx.onrender.com`)
+### Deploy Frontend (Firebase Hosting)
+1. Build the client and deploy:
+```bash
+npm --prefix client run build
+firebase deploy --only hosting
+```
+2. `firebase.json` is configured with SPA rewrites, `no-cache` for `index.html` and `sw.js`, and 1-year immutable caching for `/assets/**` and `/stickers/**`.
+
+### Database Maintenance Scripts (`server/`)
+- `npm run backup` — Create a timestamped JSON dump of all collections.
+- `npm run db:reset` — Safe database wipe with production guards, typed DB confirmation, index recreation, and optional admin creation.
+- `npm run make-admin` — Create an admin user interactively.
+- `npm run seed:stickers` — Ensure official vector sticker packs exist.
 
 ---
 
@@ -231,7 +257,7 @@ ConnectX uses a swappable server-side GIF provider (`GIF_PROVIDER=giphy` by defa
 
 ## 🔔 Call Ringtones & Notification Sounds
 
-- **Original Web Audio synthesis:** All ringtones (`ocean`, `wave`, `horizon`, `marina`) and message tones (`bubble`, `chime`, `pulse`, `ripple`) are synthesized on-device via `OfflineAudioContext` in [soundEngine.js](client/src/audio/soundEngine.js). No external licensed audio files are used.
+- **Original Web Audio synthesis:** All ringtones (`ocean`, `wave`, `horizon`, `marina`, `serenade`) and message tones (`bubble`, `chime`, `pulse`, `ripple`) are synthesized on-device via `OfflineAudioContext` in [soundEngine.js](client/src/audio/soundEngine.js). No external licensed audio files are used.
 - **Browser & Background Limits:**
   - Notifications shown when ConnectX is closed use the device's own notification sound (respecting the `silent` and `vibrate` flags from the user's saved settings).
   - Incoming calls **cannot ring while ConnectX is fully closed**; they ring when ConnectX is open in a browser tab (and only one tab rings via `BroadcastChannel`).
