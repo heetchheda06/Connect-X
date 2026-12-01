@@ -358,6 +358,22 @@ export default function AiDrawer({ isOpen, onClose, conversationId, conversation
       timestamp: new Date(),
     };
 
+    if (aiMode === 'off') {
+      setAskMessages((prev) => [
+        ...prev,
+        userMsg,
+        {
+          id: Date.now() + 1,
+          role: 'assistant',
+          content: 'AI is turned off for this chat. Tap "Turn On" above to ask questions.',
+          isError: true,
+          timestamp: new Date(),
+        },
+      ]);
+      setAskQuery('');
+      return;
+    }
+
     setAskMessages((prev) => [...prev, userMsg]);
     setAskQuery('');
     setIsAsking(true);
@@ -382,16 +398,21 @@ export default function AiDrawer({ isOpen, onClose, conversationId, conversation
         };
         setAskMessages((prev) => [...prev, aiMsg]);
       } else {
-        toast.error('Could not get response from AI');
+        toast.error('Could not get a response from AI. Please try again.');
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || err.message || 'AI request failed');
+      const serverMsg = err.response?.data?.message;
+      const friendlyMsg =
+        serverMsg && !/internal|exception|stack|500/i.test(serverMsg)
+          ? serverMsg
+          : "We couldn't answer that right now. Please try again in a moment.";
+      toast.error(friendlyMsg);
       setAskMessages((prev) => [
         ...prev,
         {
           id: Date.now() + 1,
           role: 'assistant',
-          content: "Sorry, I ran into an error processing that question. Please try again.",
+          content: friendlyMsg,
           isError: true,
           timestamp: new Date(),
         },
@@ -1033,27 +1054,29 @@ export default function AiDrawer({ isOpen, onClose, conversationId, conversation
                       <div className="max-w-[90%] space-y-2">
                         <div className="p-3 rounded-2xl rounded-tl-xs bg-surface-alt border border-border-main space-y-2 shadow-xs">
                           {/* Badge: Chat citation vs General Knowledge */}
-                          <div className="flex items-center justify-between gap-2 border-b border-border-main/50 pb-1.5">
-                            {msg.citations?.length > 0 || msg.isFromChat ? (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-full border border-brand-200">
-                                <Sparkles className="w-2.5 h-2.5" /> Cited from this chat
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-200">
-                                <Globe className="w-2.5 h-2.5" /> General Knowledge
-                              </span>
-                            )}
-                            <button
-                              onClick={() => {
-                                navigator.clipboard.writeText(msg.content);
-                                toast.success('Answer copied to clipboard!');
-                              }}
-                              className="text-text-muted hover:text-text-primary p-0.5 rounded transition-colors"
-                              title="Copy answer"
-                            >
-                              <Copy className="w-3 h-3" />
-                            </button>
-                          </div>
+                          {!msg.isError && (
+                            <div className="flex items-center justify-between gap-2 border-b border-border-main/50 pb-1.5">
+                              {msg.citations?.length > 0 || msg.isFromChat ? (
+                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-full border border-brand-200">
+                                  <Sparkles className="w-2.5 h-2.5" /> Cited from this chat
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full border border-indigo-200">
+                                  <Globe className="w-2.5 h-2.5" /> General Knowledge
+                                </span>
+                              )}
+                              <button
+                                onClick={() => {
+                                  navigator.clipboard.writeText(msg.content);
+                                  toast.success('Answer copied to clipboard!');
+                                }}
+                                className="text-text-muted hover:text-text-primary p-0.5 rounded transition-colors"
+                                title="Copy answer"
+                              >
+                                <Copy className="w-3 h-3" />
+                              </button>
+                            </div>
+                          )}
 
                           <div className="text-text-primary text-xs leading-relaxed whitespace-pre-wrap break-words">
                             {msg.content}
