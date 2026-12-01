@@ -11,7 +11,9 @@ import {
   Trash2, 
   Eraser, 
   MailCheck, 
-  MailWarning 
+  MailWarning,
+  Ban,
+  CheckCircle
 } from 'lucide-react';
 import { 
   pinChatApi, 
@@ -19,6 +21,7 @@ import {
   archiveChatApi, 
   markUnreadApi 
 } from '../../api/chat.api.js';
+import { useChatStore } from '../../store/chatStore.js';
 import { toast } from 'react-hot-toast';
 
 export default function ConversationItem({ 
@@ -30,11 +33,41 @@ export default function ConversationItem({
   onDeleteChat
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { blockedUserIds, blockUser, unblockUser } = useChatStore();
   const isDirect = conversation.type === 'direct';
 
   const otherMember = isDirect
     ? conversation.members.find((m) => m.user?._id?.toString() !== currentUserId?.toString())?.user
     : null;
+  const isBlocked = Boolean(
+    isDirect && otherMember?._id && blockedUserIds.includes(otherMember._id.toString())
+  );
+
+  const handleToggleBlock = async (e) => {
+    e.stopPropagation();
+    setMenuOpen(false);
+    if (!otherMember?._id) return;
+
+    if (isBlocked) {
+      try {
+        await unblockUser(otherMember._id);
+        toast.success(`${otherMember.name || 'Contact'} unblocked`);
+      } catch {
+        toast.error("We couldn't unblock this contact. Please try again.");
+      }
+      return;
+    }
+
+    if (!window.confirm(`Block ${otherMember.name || 'this person'}? You won't get messages or calls from them. They won't be told.`)) {
+      return;
+    }
+    try {
+      await blockUser(otherMember._id);
+      toast.success(`${otherMember.name || 'Contact'} blocked`);
+    } catch {
+      toast.error("We couldn't block this contact. Please try again.");
+    }
+  };
 
   const title = isDirect ? otherMember?.name || 'User' : conversation.name;
   const avatarSrc = isDirect ? otherMember?.avatar : conversation.avatar;
@@ -244,6 +277,21 @@ export default function ConversationItem({
               <MailCheck className="w-3.5 h-3.5 text-brand-500" />
               <span>{isMarkedUnread ? 'Mark read' : 'Mark unread'}</span>
             </button>
+
+            {isDirect && otherMember?._id && (
+              <button
+                type="button"
+                onClick={handleToggleBlock}
+                className={`w-full text-left px-2.5 py-1.5 rounded-xl flex items-center gap-2 transition-colors ${
+                  isBlocked
+                    ? 'hover:bg-surface-alt text-text-primary'
+                    : 'hover:bg-status-danger/10 text-status-danger'
+                }`}
+              >
+                {isBlocked ? <CheckCircle className="w-3.5 h-3.5" /> : <Ban className="w-3.5 h-3.5" />}
+                <span>{isBlocked ? 'Unblock contact' : 'Block contact'}</span>
+              </button>
+            )}
 
             {onClearChat && (
               <button

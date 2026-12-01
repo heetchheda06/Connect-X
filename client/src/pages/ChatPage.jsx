@@ -52,6 +52,7 @@ export default function ChatPage() {
     activeConversationId,
     setActiveConversation,
     fetchConversations,
+    fetchBlockedUsers,
     messagesByConv,
     handleIncomingMessage,
     handleMessageRead,
@@ -82,7 +83,8 @@ export default function ChatPage() {
   // Initial load
   useEffect(() => {
     fetchConversations();
-  }, [fetchConversations]);
+    fetchBlockedUsers();
+  }, [fetchConversations, fetchBlockedUsers]);
 
   // Dynamic Browser Tab Title with Unread Count: "(3) ConnectX"
   const totalUnread = conversations.reduce((sum, c) => sum + (c.unreadCount || 0), 0);

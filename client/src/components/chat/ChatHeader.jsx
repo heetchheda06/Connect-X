@@ -14,7 +14,9 @@ import {
   Download, 
   Image as ImageIcon, 
   BellOff, 
-  Bell 
+  Bell,
+  Ban,
+  CheckCircle
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import Avatar from '../ui/Avatar.jsx';
@@ -45,7 +47,7 @@ export default function ChatHeader({
   aiDrawerOpen,
   onToggleSearch,
 }) {
-  const { toggleInfoDrawer, infoDrawerOpen, setActiveConversation } = useChatStore();
+  const { toggleInfoDrawer, infoDrawerOpen, setActiveConversation, blockedUserIds, blockUser, unblockUser } = useChatStore();
   const { typingUsers } = useSocketStore();
   const { settings: aiSettings, updateSettings: updateAiSettings, languages } = useAiStore();
   const { translateBatch } = useTranslationStore();
@@ -531,6 +533,49 @@ export default function ChatHeader({
                 </button>
 
                 <div className="my-1 border-t border-border-main" />
+
+                {conversation?.type === 'direct' && (() => {
+                  const otherMember = conversation.members?.find(
+                    (m) => m.user?._id?.toString() !== currentUserId?.toString()
+                  )?.user;
+                  if (!otherMember?._id) return null;
+                  const isBlocked = blockedUserIds.includes(otherMember._id.toString());
+                  return (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setIsMoreMenuOpen(false);
+                        if (isBlocked) {
+                          try {
+                            await unblockUser(otherMember._id);
+                            toast.success(`${otherMember.name || 'Contact'} unblocked`);
+                          } catch {
+                            toast.error("We couldn't unblock this contact. Please try again.");
+                          }
+                        } else if (
+                          window.confirm(
+                            `Block ${otherMember.name || 'this person'}? You won't get messages or calls from them. They won't be told.`
+                          )
+                        ) {
+                          try {
+                            await blockUser(otherMember._id);
+                            toast.success(`${otherMember.name || 'Contact'} blocked`);
+                          } catch {
+                            toast.error("We couldn't block this contact. Please try again.");
+                          }
+                        }
+                      }}
+                      className={`w-full text-left px-3 py-2 rounded-xl flex items-center gap-2.5 transition-colors font-medium ${
+                        isBlocked
+                          ? 'hover:bg-surface-alt text-text-primary'
+                          : 'hover:bg-status-danger/10 text-status-danger'
+                      }`}
+                    >
+                      {isBlocked ? <CheckCircle className="w-4 h-4" /> : <Ban className="w-4 h-4" />}
+                      <span>{isBlocked ? 'Unblock contact' : 'Block contact'}</span>
+                    </button>
+                  );
+                })()}
 
                 <button
                   type="button"

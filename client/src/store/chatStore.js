@@ -10,7 +10,10 @@ import {
   pinChatApi,
   muteChatApi,
   markUnreadApi,
-  setWallpaperApi
+  setWallpaperApi,
+  getBlockedUsersApi,
+  blockUserApi,
+  unblockUserApi
 } from '../api/chat.api.js';
 
 export const useChatStore = create((set, get) => ({
@@ -28,6 +31,7 @@ export const useChatStore = create((set, get) => ({
   replyingTo: null,
   archivedCount: 0,
   viewArchived: false,
+  blockedUserIds: [],
 
   // Multi-select message mode
   selectedMessageIds: [],
@@ -449,6 +453,45 @@ export const useChatStore = create((set, get) => ({
         c._id === conversationId ? { ...c, pinnedMessages } : c
       ),
     }));
+  },
+
+  fetchBlockedUsers: async () => {
+    try {
+      const res = await getBlockedUsersApi();
+      if (res.success && Array.isArray(res.data?.blockedUsers)) {
+        set({
+          blockedUserIds: res.data.blockedUsers
+            .map((b) => b.user?._id?.toString())
+            .filter(Boolean),
+        });
+      }
+    } catch {
+      // ignore
+    }
+  },
+
+  blockUser: async (userId) => {
+    const res = await blockUserApi(userId);
+    if (res.success) {
+      const idStr = userId.toString();
+      set((state) => ({
+        blockedUserIds: state.blockedUserIds.includes(idStr)
+          ? state.blockedUserIds
+          : [...state.blockedUserIds, idStr],
+      }));
+    }
+    return res;
+  },
+
+  unblockUser: async (userId) => {
+    const res = await unblockUserApi(userId);
+    if (res.success) {
+      const idStr = userId.toString();
+      set((state) => ({
+        blockedUserIds: state.blockedUserIds.filter((id) => id !== idStr),
+      }));
+    }
+    return res;
   },
 
   // Mark conversation read
