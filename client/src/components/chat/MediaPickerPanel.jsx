@@ -73,7 +73,7 @@ export default function MediaPickerPanel({
 
   return (
     <div
-      className={`absolute bottom-16 right-0 sm:right-4 z-40 w-[95vw] sm:w-[440px] h-[460px] bg-surface rounded-3xl shadow-2xl border border-border-main flex-col overflow-hidden animate-scale-in select-none ${
+      className={`fixed inset-x-2 bottom-20 sm:inset-x-auto sm:absolute sm:bottom-16 sm:right-4 z-40 w-auto sm:w-[440px] h-[65dvh] sm:h-[460px] max-h-[calc(100dvh-6rem)] bg-surface rounded-3xl shadow-2xl border border-border-main flex-col overflow-hidden animate-scale-in select-none ${
         isOpen ? 'flex' : 'hidden'
       }`}
     >

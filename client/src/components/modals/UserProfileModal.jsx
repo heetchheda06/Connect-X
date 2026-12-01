@@ -14,7 +14,7 @@ export default function UserProfileModal({ user, isOpen, onClose, onStartChat })
     : 'Recently';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-deep-900/40 backdrop-blur-sm animate-fade-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-deep-900/40 md:backdrop-blur-sm animate-fade-in">
       <div 
         className="bg-surface rounded-card border border-border-main shadow-brand-lg w-full max-w-md overflow-hidden relative"
         onClick={(e) => e.stopPropagation()}
@@ -26,7 +26,7 @@ export default function UserProfileModal({ user, isOpen, onClose, onStartChat })
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-white/20 backdrop-blur-md text-white hover:bg-white/30 flex items-center justify-center transition-colors z-10"
+            className="w-8 h-8 rounded-full bg-white/20 md:backdrop-blur-sm text-white hover:bg-white/30 flex items-center justify-center transition-colors z-10"
           >
             <X className="w-4 h-4" />
           </button>

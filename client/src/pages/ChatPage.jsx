@@ -297,7 +297,8 @@ export default function ChatPage() {
   };
 
   return (
-    <div className="flex h-[100dvh] w-full bg-app overflow-hidden font-sans">
+    <div className="w-full h-[100dvh] bg-app overflow-hidden">
+      <div className="flex h-full w-full max-w-[1600px] mx-auto bg-app overflow-hidden font-sans 3xl:shadow-2xl 3xl:border-x 3xl:border-border-main/60">
       <ReconnectingBanner />
 
       {/* Column 1: Slim Icon Rail (Desktop/Tablet) */}
@@ -309,7 +310,7 @@ export default function ChatPage() {
 
       {/* Column 2: Secondary Panel (Chats Sidebar, Contacts, Calls, Starred) */}
       <div
-        className={`w-full md:w-[340px] lg:w-[360px] h-full ${
+        className={`w-full md:w-[320px] lg:w-[360px] shrink-0 h-full min-w-0 ${
           activeConversationId ? 'hidden md:flex' : 'flex'
         }`}
       >
@@ -343,7 +344,7 @@ export default function ChatPage() {
 
       {/* Column 3: Active Chat Area (Visible when active chat on mobile, or full flex on desktop) */}
       <main
-        className={`flex-1 h-[100dvh] flex flex-col bg-surface overflow-hidden ${
+        className={`flex-1 min-w-0 h-[100dvh] flex flex-col bg-surface overflow-hidden ${
           !activeConversationId && activeTab === 'chats' ? 'hidden md:flex' : activeTab !== 'chats' ? 'hidden md:flex' : 'flex'
         }`}
       >
@@ -541,6 +542,7 @@ export default function ChatPage() {
         targetMessage={reminderTargetMessage}
         conversationId={activeConversationId}
       />
+      </div>
     </div>
   );
 }

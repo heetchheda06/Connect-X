@@ -220,6 +220,15 @@ ConnectX uses a swappable server-side GIF provider (`GIF_PROVIDER=giphy` by defa
 
 ---
 
+## 📐 Design Rules for New Screens
+
+- **Breakpoints:** `xs` (`320px`), `sm` (`360px`), `md` (`480px` / `768px`), `lg` (`1024px`), `xl` (`1280px`), `2xl` (`1536px`), `3xl` (`1920px+`). Write mobile-first styles first.
+- **No overflow:** Never use `100vw`; use `100%` and `100dvh`. Always add `min-w-0` to flex/grid children holding text and `break-anywhere` for user-generated text.
+- **Inputs & Touch:** Keep mobile inputs at `16px` (`index.css`), interactive targets at least `44×44px`, and use `safe-top` / `safe-bottom` for fixed headers and bottom bars.
+- **Modals & Sheets:** Use [ResponsiveModal.jsx](client/src/components/ui/ResponsiveModal.jsx) (bottom sheet or full-screen on phones with no heavy backdrop blur; centered dialog on `>= 768px`).
+
+---
+
 ## 📄 License
 This project is open-source and available under the [MIT License](LICENSE).
 

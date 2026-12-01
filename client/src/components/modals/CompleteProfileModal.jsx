@@ -178,11 +178,11 @@ export default function CompleteProfileModal({ isOpen, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm animate-fade-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 md:backdrop-blur-sm animate-fade-in">
       <div className="w-full max-w-md bg-surface rounded-card border border-border-main shadow-card overflow-hidden">
         {/* Ocean header accent banner */}
         <div className="bg-brand-gradient p-6 text-white text-center relative">
-          <div className="w-12 h-12 mx-auto mb-2 rounded-2xl bg-white/20 backdrop-blur-md flex items-center justify-center shadow-subtle">
+          <div className="w-12 h-12 mx-auto mb-2 rounded-2xl bg-white/20 md:backdrop-blur-sm flex items-center justify-center shadow-subtle">
             <Sparkles className="w-6 h-6 text-brand-100" />
           </div>
           <h2 className="text-xl font-heading font-bold">Welcome to ConnectX!</h2>

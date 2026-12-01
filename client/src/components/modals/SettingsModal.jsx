@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { 
   X, 
   Shield, 
@@ -21,7 +22,9 @@ import {
   Upload,
   Sparkles,
   Download,
-  AlertCircle
+  AlertCircle,
+  ChevronRight,
+  ArrowLeft
 } from 'lucide-react';
 import api from '../../api/axios.js';
 import { 
@@ -57,7 +60,9 @@ import Avatar from '../ui/Avatar.jsx';
 import { toast } from 'react-hot-toast';
 
 export default function SettingsModal({ isOpen, onClose }) {
+  const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState('privacy'); // 'privacy' | 'notifications' | 'chats' | 'blocked'
+  const [mobileInDetail, setMobileInDetail] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -238,9 +243,20 @@ export default function SettingsModal({ isOpen, onClose }) {
 
   useEffect(() => {
     if (isOpen) {
+      setMobileInDetail(false);
       loadSettings();
     }
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || !mobileInDetail) return undefined;
+    window.history.pushState({ settingsDetail: true }, '');
+    const onPopState = () => {
+      setMobileInDetail(false);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [isOpen, mobileInDetail]);
 
   const loadSettings = async () => {
     try {
@@ -416,110 +432,178 @@ export default function SettingsModal({ isOpen, onClose }) {
     }
   };
 
+  const SECTION_TITLES = {
+    privacy: 'Privacy',
+    notifications: 'Notifications',
+    chats: 'Chats & Wallpapers',
+    ai: 'AI Features',
+    devices: 'Devices & Sessions',
+    blocked: 'Blocked Contacts',
+  };
+
+  const selectSection = (tabId) => {
+    setActiveTab(tabId);
+    setMobileInDetail(true);
+  };
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-deep-900/60 backdrop-blur-sm p-4 animate-fade-in select-none">
-      <div className="w-full max-w-2xl bg-surface rounded-3xl shadow-2xl border border-border-main flex flex-col max-h-[85vh] animate-scale-in overflow-hidden">
+    <div
+      className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-deep-900/60 md:backdrop-blur-sm p-0 md:p-4 animate-fade-in select-none"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose?.();
+      }}
+    >
+      <div className="w-full md:max-w-4xl h-[100dvh] md:h-[640px] md:max-h-[calc(100dvh-2rem)] bg-surface rounded-none md:rounded-3xl shadow-2xl border-0 md:border border-border-main flex flex-col animate-scale-in overflow-hidden">
         {/* Top Header */}
-        <div className="flex items-center justify-between p-4 px-6 border-b border-border-main">
-          <h2 className="text-lg font-heading font-bold text-text-primary">Settings</h2>
+        <div className="flex items-center justify-between px-4 md:px-6 py-3 border-b border-border-main shrink-0 safe-top">
+          <div className="flex items-center gap-2 min-w-0">
+            {mobileInDetail && (
+              <button
+                type="button"
+                onClick={() => setMobileInDetail(false)}
+                aria-label="Back to settings"
+                className="md:hidden min-w-[44px] min-h-[44px] -ml-2 flex items-center justify-center rounded-full hover:bg-surface-alt text-text-primary transition-colors"
+              >
+                <ArrowLeft className="w-5 h-5" />
+              </button>
+            )}
+            <h2 className="text-lg font-heading font-bold text-text-primary truncate">
+              {mobileInDetail ? SECTION_TITLES[activeTab] || 'Settings' : 'Settings'}
+            </h2>
+          </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-full hover:bg-surface-alt text-text-muted hover:text-text-primary transition-colors"
+            aria-label="Close settings"
+            className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-full hover:bg-surface-alt text-text-muted hover:text-text-primary transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Content Layout */}
-        <div className="flex-1 flex overflow-hidden">
-          {/* Settings Navigation Tabs */}
-          <div className="w-48 bg-surface-alt/40 border-r border-border-main p-2 space-y-1">
+        <div className="flex-1 flex min-h-0 overflow-hidden">
+          {/* Settings Navigation Tabs (Full-screen list on mobile, left sidebar on >=768px) */}
+          <div
+            className={`w-full md:w-64 shrink-0 bg-surface-alt/40 md:border-r border-border-main p-3 md:p-2 space-y-1.5 md:space-y-1 overflow-y-auto safe-bottom ${
+              mobileInDetail ? 'hidden md:block' : 'block'
+            }`}
+          >
             <button
-              onClick={() => setActiveTab('privacy')}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
+              type="button"
+              onClick={() => selectSection('privacy')}
+              className={`w-full min-h-[48px] md:min-h-[40px] flex items-center justify-between gap-2.5 px-3 py-2.5 md:py-2 rounded-xl text-sm md:text-xs font-semibold transition-colors ${
                 activeTab === 'privacy'
                   ? 'bg-brand-50 text-brand-700 shadow-xs'
                   : 'text-text-secondary hover:bg-surface-alt'
               }`}
             >
-              <Shield className="w-4 h-4" />
-              <span>Privacy</span>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Shield className="w-4 h-4 shrink-0" />
+                <span className="truncate">Privacy</span>
+              </div>
+              <ChevronRight className="w-4 h-4 text-text-muted md:hidden shrink-0" />
             </button>
 
             <button
-              onClick={() => setActiveTab('notifications')}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
+              type="button"
+              onClick={() => selectSection('notifications')}
+              className={`w-full min-h-[48px] md:min-h-[40px] flex items-center justify-between gap-2.5 px-3 py-2.5 md:py-2 rounded-xl text-sm md:text-xs font-semibold transition-colors ${
                 activeTab === 'notifications'
                   ? 'bg-brand-50 text-brand-700 shadow-xs'
                   : 'text-text-secondary hover:bg-surface-alt'
               }`}
             >
-              <Bell className="w-4 h-4" />
-              <span>Notifications</span>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Bell className="w-4 h-4 shrink-0" />
+                <span className="truncate">Notifications</span>
+              </div>
+              <ChevronRight className="w-4 h-4 text-text-muted md:hidden shrink-0" />
             </button>
 
             <button
-              onClick={() => setActiveTab('chats')}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
+              type="button"
+              onClick={() => selectSection('chats')}
+              className={`w-full min-h-[48px] md:min-h-[40px] flex items-center justify-between gap-2.5 px-3 py-2.5 md:py-2 rounded-xl text-sm md:text-xs font-semibold transition-colors ${
                 activeTab === 'chats'
                   ? 'bg-brand-50 text-brand-700 shadow-xs'
                   : 'text-text-secondary hover:bg-surface-alt'
               }`}
             >
-              <MessageSquare className="w-4 h-4" />
-              <span>Chats & Wallpapers</span>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <MessageSquare className="w-4 h-4 shrink-0" />
+                <span className="truncate">Chats & Wallpapers</span>
+              </div>
+              <ChevronRight className="w-4 h-4 text-text-muted md:hidden shrink-0" />
             </button>
 
             <button
-              onClick={() => setActiveTab('ai')}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
+              type="button"
+              onClick={() => selectSection('ai')}
+              className={`w-full min-h-[48px] md:min-h-[40px] flex items-center justify-between px-3 py-2.5 md:py-2 rounded-xl text-sm md:text-xs font-semibold transition-colors ${
                 activeTab === 'ai'
                   ? 'bg-brand-50 text-brand-700 shadow-xs'
                   : 'text-text-secondary hover:bg-surface-alt'
               }`}
             >
-              <div className="flex items-center gap-2.5">
-                <Sparkles className="w-4 h-4 text-brand-500" />
-                <span>AI Features</span>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Sparkles className="w-4 h-4 text-brand-500 shrink-0" />
+                <span className="truncate">AI Features</span>
               </div>
-              {aiSettings?.enabled && (
-                <span className="w-2 h-2 rounded-full bg-emerald-500" />
-              )}
+              <div className="flex items-center gap-2 shrink-0">
+                {aiSettings?.enabled && (
+                  <span className="w-2 h-2 rounded-full bg-emerald-500" />
+                )}
+                <ChevronRight className="w-4 h-4 text-text-muted md:hidden" />
+              </div>
             </button>
 
             <button
-              onClick={() => setActiveTab('devices')}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
+              type="button"
+              onClick={() => selectSection('devices')}
+              className={`w-full min-h-[48px] md:min-h-[40px] flex items-center justify-between gap-2.5 px-3 py-2.5 md:py-2 rounded-xl text-sm md:text-xs font-semibold transition-colors ${
                 activeTab === 'devices'
                   ? 'bg-brand-50 text-brand-700 shadow-xs'
                   : 'text-text-secondary hover:bg-surface-alt'
               }`}
             >
-              <Smartphone className="w-4 h-4" />
-              <span>Devices & Sessions</span>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Smartphone className="w-4 h-4 shrink-0" />
+                <span className="truncate">Devices & Sessions</span>
+              </div>
+              <ChevronRight className="w-4 h-4 text-text-muted md:hidden shrink-0" />
             </button>
 
-
             <button
-              onClick={() => setActiveTab('blocked')}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${
+              type="button"
+              onClick={() => selectSection('blocked')}
+              className={`w-full min-h-[48px] md:min-h-[40px] flex items-center justify-between gap-2.5 px-3 py-2.5 md:py-2 rounded-xl text-sm md:text-xs font-semibold transition-colors ${
                 activeTab === 'blocked'
                   ? 'bg-brand-50 text-brand-700 shadow-xs'
                   : 'text-text-secondary hover:bg-surface-alt'
               }`}
             >
-              <UserX className="w-4 h-4" />
-              <span>Blocked Contacts</span>
-              {blockedUsers.length > 0 && (
-                <span className="ml-auto px-1.5 py-0.5 rounded-full bg-status-danger/10 text-status-danger text-[10px] font-bold">
-                  {blockedUsers.length}
-                </span>
-              )}
+              <div className="flex items-center gap-2.5 min-w-0">
+                <UserX className="w-4 h-4 shrink-0" />
+                <span className="truncate">Blocked Contacts</span>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {blockedUsers.length > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full bg-status-danger/10 text-status-danger text-[10px] font-bold">
+                    {blockedUsers.length}
+                  </span>
+                )}
+                <ChevronRight className="w-4 h-4 text-text-muted md:hidden" />
+              </div>
             </button>
           </div>
 
           {/* Settings Tab Content */}
-          <div className="flex-1 p-6 overflow-y-auto">
+          <div
+            className={`flex-1 min-w-0 p-4 md:p-6 overflow-y-auto safe-bottom ${
+              mobileInDetail ? 'block' : 'hidden md:block'
+            }`}
+          >
             {loading ? (
               <div className="flex items-center justify-center py-16 text-xs text-text-muted gap-2">
                 <Loader2 className="w-4 h-4 animate-spin text-brand-500" />
@@ -1382,7 +1466,7 @@ export default function SettingsModal({ isOpen, onClose }) {
 
       {/* Delete Account Confirmation Modal */}
       {isDeleteModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-fade-in">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 md:backdrop-blur-sm p-4 animate-fade-in">
           <div className="w-full max-w-md bg-surface rounded-3xl p-6 shadow-2xl border border-border-main space-y-4 animate-scale-in">
             <div className="flex items-center gap-3">
               <div className="p-2.5 rounded-2xl bg-status-danger/10 text-status-danger">

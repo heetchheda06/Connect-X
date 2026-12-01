@@ -52,7 +52,7 @@ export default function PollModal({ isOpen, onClose, onCreatePoll }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-deep-900/60 backdrop-blur-sm p-4 animate-fade-in select-none">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-deep-900/60 md:backdrop-blur-sm p-4 animate-fade-in select-none">
       <div className="w-full max-w-md bg-surface rounded-3xl p-6 shadow-2xl border border-border-main flex flex-col space-y-4 animate-scale-in">
         {/* Header */}
         <div className="flex items-center justify-between pb-2 border-b border-border-main">

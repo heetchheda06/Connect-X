@@ -172,7 +172,7 @@ export default function MessageList({
       ref={containerRef}
       onScroll={handleScroll}
       style={customBgStyle}
-      className={`flex-1 overflow-y-auto px-4 py-3 relative ${wallpaperClass}`}
+      className={`flex-1 overflow-y-auto overscroll-y-contain px-3 sm:px-4 py-3 relative ${wallpaperClass}`}
     >
       {/* Pinned Messages Banner at the top */}
       {pinnedList.length > 0 && (

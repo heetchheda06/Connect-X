@@ -349,7 +349,7 @@ export default function MessageBubble({
 
   return (
     <div
-      className={`group relative flex items-start gap-2 mb-2.5 max-w-[88%] sm:max-w-[78%] md:max-w-[68%] ${
+      className={`group relative flex items-start gap-2 mb-2.5 max-w-[85%] sm:max-w-[75%] lg:max-w-[560px] min-w-0 break-anywhere ${
         isOwn ? 'ml-auto flex-row-reverse' : 'mr-auto'
       }`}
     >

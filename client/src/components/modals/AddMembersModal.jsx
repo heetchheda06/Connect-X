@@ -78,7 +78,7 @@ export default function AddMembersModal({ isOpen, onClose, conversation, onMembe
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-deep-900/40 backdrop-blur-sm animate-fade-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-deep-900/40 md:backdrop-blur-sm animate-fade-in">
       <div 
         className="bg-surface rounded-card border border-border-main shadow-brand-lg w-full max-w-md overflow-hidden flex flex-col max-h-[85dvh]"
         onClick={(e) => e.stopPropagation()}

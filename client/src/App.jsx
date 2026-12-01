@@ -1,19 +1,28 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import { useAuthStore } from './store/authStore.js';
 import ProtectedRoute from './components/layout/ProtectedRoute.jsx';
 import PublicRoute from './components/layout/PublicRoute.jsx';
 import AuthPage from './pages/AuthPage.jsx';
-import ChatPage from './pages/ChatPage.jsx';
-import ForgotPasswordPage from './pages/ForgotPasswordPage.jsx';
-import ResetPasswordPage from './pages/ResetPasswordPage.jsx';
-import VerifyEmailPage from './pages/VerifyEmailPage.jsx';
-import TermsPage from './pages/TermsPage.jsx';
-import PrivacyPage from './pages/PrivacyPage.jsx';
-import GuidelinesPage from './pages/GuidelinesPage.jsx';
-import StorageNoticePage from './pages/StorageNoticePage.jsx';
-import SupportPage from './pages/SupportPage.jsx';
+
+const ChatPage = lazy(() => import('./pages/ChatPage.jsx'));
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage.jsx'));
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage.jsx'));
+const VerifyEmailPage = lazy(() => import('./pages/VerifyEmailPage.jsx'));
+const TermsPage = lazy(() => import('./pages/TermsPage.jsx'));
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage.jsx'));
+const GuidelinesPage = lazy(() => import('./pages/GuidelinesPage.jsx'));
+const StorageNoticePage = lazy(() => import('./pages/StorageNoticePage.jsx'));
+const SupportPage = lazy(() => import('./pages/SupportPage.jsx'));
+
+function RouteLoader() {
+  return (
+    <div className="min-h-[100dvh] w-full flex items-center justify-center bg-app text-text-secondary text-sm font-medium">
+      Loading...
+    </div>
+  );
+}
 
 export default function App() {
   const { checkAuth } = useAuthStore();
@@ -27,7 +36,10 @@ export default function App() {
     <BrowserRouter>
       {/* Toast notifications container with ocean-friendly styling */}
       <Toaster
-        position="top-right"
+        position={typeof window !== 'undefined' && window.innerWidth < 768 ? 'top-center' : 'bottom-right'}
+        containerStyle={{
+          top: 'env(safe-area-inset-top, 12px)',
+        }}
         toastOptions={{
           duration: 4000,
           style: {
@@ -55,6 +67,7 @@ export default function App() {
         }}
       />
 
+      <Suspense fallback={<RouteLoader />}>
       <Routes>
         {/* Public Guest Routes */}
         <Route
@@ -114,6 +127,7 @@ export default function App() {
         {/* Catch-all redirect */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

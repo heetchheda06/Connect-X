@@ -50,8 +50,8 @@ export default function ForwardModal({ isOpen, onClose, messageIds = [] }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-deep-900/60 backdrop-blur-sm p-4 animate-fade-in select-none">
-      <div className="w-full max-w-md bg-surface rounded-3xl p-6 shadow-2xl border border-border-main flex flex-col max-h-[85vh] animate-scale-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-deep-900/60 md:backdrop-blur-sm p-4 animate-fade-in select-none">
+      <div className="w-full max-w-md bg-surface rounded-3xl p-6 shadow-2xl border border-border-main flex flex-col max-h-[85dvh] animate-scale-in">
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-border-main">
           <div>

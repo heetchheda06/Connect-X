@@ -82,7 +82,7 @@ export default function CallModal() {
     const caller = incomingCall.caller || {};
 
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-deep-900/80 backdrop-blur-md p-4 animate-fade-in">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-deep-900/80 md:backdrop-blur-sm p-4 animate-fade-in">
         <div className="w-full max-w-sm bg-surface rounded-3xl p-6 shadow-2xl border border-brand-200/50 flex flex-col items-center text-center space-y-6">
           <div className="relative">
             <div className="w-24 h-24 rounded-full p-1 bg-brand-gradient animate-pulse flex items-center justify-center">
@@ -138,7 +138,7 @@ export default function CallModal() {
     const peer = activeCall.peer || {};
 
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-deep-900/95 sm:bg-deep-900/90 backdrop-blur-lg p-0 sm:p-6 animate-fade-in select-none">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-deep-900/95 sm:bg-deep-900/90 md:backdrop-blur-sm p-0 sm:p-6 animate-fade-in select-none">
         {/* Dedicated Remote Audio Player (Essential for voice calls and background audio) */}
         <audio
           ref={remoteAudioRef}
@@ -175,7 +175,7 @@ export default function CallModal() {
                   type="button"
                   onClick={switchCamera}
                   disabled={isSwitchingCamera}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/20 hover:bg-white/30 backdrop-blur-md text-white text-xs font-semibold border border-white/20 active:scale-95 transition-all shadow-md"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/20 hover:bg-white/30 md:backdrop-blur-sm text-white text-xs font-semibold border border-white/20 active:scale-95 transition-all shadow-md"
                   title="Flip Camera (Front/Rear)"
                 >
                   <SwitchCamera className={`w-4 h-4 ${isSwitchingCamera ? 'animate-spin text-brand-300' : ''}`} />
@@ -183,7 +183,7 @@ export default function CallModal() {
                 </button>
               )}
 
-              <div className="hidden xs:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md text-white text-xs font-medium border border-white/10">
+              <div className="hidden xs:flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/10 md:backdrop-blur-sm text-white text-xs font-medium border border-white/10">
                 <span className={`w-2 h-2 rounded-full ${isRinging ? 'bg-amber-400 animate-ping' : 'bg-emerald-400'}`} />
                 <span className="hidden sm:inline">{isVideo ? 'Encrypted Video' : 'Encrypted Voice'}</span>
               </div>
@@ -242,7 +242,7 @@ export default function CallModal() {
                         switchCamera();
                       }}
                       disabled={isSwitchingCamera}
-                      className="absolute top-2 left-2 p-2 rounded-full bg-black/60 backdrop-blur-md text-white hover:bg-black/80 active:scale-90 transition-all shadow-md"
+                      className="absolute top-2 left-2 p-2 rounded-full bg-black/60 md:backdrop-blur-sm text-white hover:bg-black/80 active:scale-90 transition-all shadow-md"
                       title={facingMode === 'user' ? 'Switch to Rear Camera' : 'Switch to Front Camera'}
                     >
                       <SwitchCamera className={`w-4 h-4 ${isSwitchingCamera ? 'animate-spin text-brand-300' : ''}`} />

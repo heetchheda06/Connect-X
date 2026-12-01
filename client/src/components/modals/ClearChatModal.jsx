@@ -20,7 +20,7 @@ export default function ClearChatModal({ isOpen, onClose, onConfirm }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-deep-900/60 backdrop-blur-sm p-4 animate-fade-in select-none">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-deep-900/60 md:backdrop-blur-sm p-4 animate-fade-in select-none">
       <div className="w-full max-w-sm bg-surface rounded-3xl p-6 shadow-2xl border border-border-main flex flex-col space-y-4 animate-scale-in">
         <div className="flex items-center gap-3 text-status-danger">
           <div className="p-2.5 rounded-2xl bg-status-danger/10">

@@ -155,8 +155,8 @@ export default function ReminderModal({ isOpen, onClose, targetMessage = null, c
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-xs animate-fade-in">
-      <div className="bg-surface border border-border-main rounded-2xl shadow-brand-lg w-full max-w-md overflow-hidden flex flex-col max-h-[85vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 md:backdrop-blur-sm animate-fade-in">
+      <div className="bg-surface border border-border-main rounded-2xl shadow-brand-lg w-full max-w-md overflow-hidden flex flex-col max-h-[85dvh]">
         {/* Modal Header */}
         <div className="flex items-center justify-between p-4 border-b border-border-main bg-surface-alt">
           <div className="flex items-center gap-2">

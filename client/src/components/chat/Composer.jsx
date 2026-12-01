@@ -89,6 +89,19 @@ export default function Composer({ onSendMessage, disabled }) {
     inputRef.current?.focus();
   }, [activeConversationId]);
 
+  // Keep composer visible when mobile on-screen keyboard opens
+  useEffect(() => {
+    const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+    if (!vv) return undefined;
+    const onResize = () => {
+      if (document.activeElement === inputRef.current) {
+        inputRef.current?.scrollIntoView({ block: 'nearest' });
+      }
+    };
+    vv.addEventListener('resize', onResize);
+    return () => vv.removeEventListener('resize', onResize);
+  }, []);
+
   // Click outside to close tone menu
   useEffect(() => {
     const handleClickOutside = (e) => {
