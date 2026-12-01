@@ -1,4 +1,5 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { 
   Phone, 
   PhoneOff, 
@@ -9,9 +10,14 @@ import {
   SwitchCamera,
   Monitor, 
   User, 
-  Volume2 
+  Volume2,
+  VolumeX
 } from 'lucide-react';
 import { useCallStore } from '../../store/callStore.js';
+import { useSoundStore } from '../../store/soundStore.js';
+import { useAuthStore } from '../../store/authStore.js';
+import { soundEngine } from '../../audio/soundEngine.js';
+import { shouldPlaySound } from '../../audio/shouldPlaySound.js';
 import Avatar from '../ui/Avatar.jsx';
 
 export default function CallModal() {
@@ -36,9 +42,123 @@ export default function CallModal() {
     toggleScreenShare,
   } = useCallStore();
 
+  const { t } = useTranslation();
+  const user = useAuthStore((s) => s.user);
+  const { sounds, audioUnlocked } = useSoundStore();
+  const [silencedThisCall, setSilencedThisCall] = useState(false);
+
   const localVideoRef = useRef(null);
   const remoteVideoRef = useRef(null);
   const remoteAudioRef = useRef(null);
+  const prevCallStatusRef = useRef(null);
+
+  // Reset per-call silence when a new incoming call arrives
+  useEffect(() => {
+    setSilencedThisCall(false);
+  }, [incomingCall?.callId]);
+
+  // Incoming call ringtone, vibration, and background tab notification
+  useEffect(() => {
+    if (!incomingCall) {
+      soundEngine.stopAllRings();
+      return undefined;
+    }
+
+    const decision = shouldPlaySound(
+      {
+        type: 'call',
+        status: 'ringing',
+        isDndActive: Boolean(user?.dnd?.enabled),
+        isCallerBlocked: false,
+      },
+      user,
+      sounds
+    );
+
+    if (decision.play && !silencedThisCall) {
+      soundEngine.play(decision.tone, { loop: true, isRing: true });
+    } else {
+      soundEngine.stopAllRings();
+    }
+
+    // Vibration pattern on supported phones
+    let vibrateInterval = null;
+    if (decision.vibrate && !silencedThisCall && typeof navigator !== 'undefined' && navigator.vibrate) {
+      navigator.vibrate([400, 250, 400]);
+      vibrateInterval = setInterval(() => {
+        navigator.vibrate([400, 250, 400]);
+      }, 2200);
+    }
+
+    // Background tab browser notification + title flash
+    let notif = null;
+    let titleInterval = null;
+    const prevTitle = document.title;
+    const callerName = incomingCall.caller?.name || incomingCall.caller?.username || 'Someone';
+
+    if (document.visibilityState === 'hidden') {
+      let toggle = false;
+      titleInterval = setInterval(() => {
+        toggle = !toggle;
+        document.title = toggle ? `Incoming call — ${callerName}` : prevTitle;
+      }, 1000);
+
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        try {
+          notif = new Notification(`Incoming call from ${callerName}`, {
+            body: incomingCall.type === 'video' ? 'Incoming video call' : 'Incoming voice call',
+            icon: '/favicon.svg',
+            requireInteraction: true,
+            tag: `call-${incomingCall.callId || 'incoming'}`,
+          });
+        } catch {
+          // ignore notification errors
+        }
+      }
+    }
+
+    return () => {
+      soundEngine.stopAllRings();
+      if (vibrateInterval) clearInterval(vibrateInterval);
+      if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(0);
+      if (titleInterval) {
+        clearInterval(titleInterval);
+        document.title = prevTitle;
+      }
+      notif?.close?.();
+    };
+  }, [incomingCall, silencedThisCall, sounds, user]);
+
+  // Caller-side ringback and call state transition tones
+  useEffect(() => {
+    const status = activeCall?.status || null;
+    const prevStatus = prevCallStatusRef.current;
+    prevCallStatusRef.current = status;
+
+    if (!sounds.callRingtone.enabled || sounds.volume <= 0) {
+      soundEngine.stopAllRings();
+      return undefined;
+    }
+
+    if (status === 'ringing') {
+      soundEngine.play('ringback', { loop: true, isRing: true });
+    } else {
+      soundEngine.stopAllRings();
+      if (prevStatus === 'ringing' && status === 'connected') {
+        soundEngine.play('call_connected');
+      } else if (prevStatus && status === 'ended') {
+        soundEngine.play('call_ended');
+      } else if (status === 'busy' || status === 'declined') {
+        soundEngine.play('call_busy');
+      } else if (status === 'failed') {
+        soundEngine.play('call_failed');
+      }
+    }
+
+    return () => {
+      if (!status) soundEngine.stopAllRings();
+    };
+  }, [activeCall?.status, sounds.callRingtone.enabled, sounds.volume]);
 
   // Attach local video stream
   useEffect(() => {
@@ -83,9 +203,17 @@ export default function CallModal() {
 
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-deep-900/80 md:backdrop-blur-sm p-4 animate-fade-in">
-        <div className="w-full max-w-sm bg-surface rounded-3xl p-6 shadow-2xl border border-brand-200/50 flex flex-col items-center text-center space-y-6">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-live="assertive"
+          className="w-full max-w-sm bg-surface rounded-3xl p-6 shadow-2xl border border-brand-200/50 flex flex-col items-center text-center space-y-5"
+        >
+          <span className="sr-only">
+            Incoming {isVideo ? 'video' : 'voice'} call from {caller.name || caller.username}
+          </span>
           <div className="relative">
-            <div className="w-24 h-24 rounded-full p-1 bg-brand-gradient animate-pulse flex items-center justify-center">
+            <div className="w-24 h-24 rounded-full p-1 bg-brand-gradient animate-pulse motion-reduce:animate-none flex items-center justify-center">
               <Avatar
                 src={caller.avatar}
                 name={caller.name || caller.username}
@@ -107,20 +235,61 @@ export default function CallModal() {
             </p>
           </div>
 
-          <div className="flex items-center gap-6 pt-2">
+          {!audioUnlocked && sounds.callRingtone.enabled && !silencedThisCall && (
+            <button
+              type="button"
+              onClick={async () => {
+                const ok = await soundEngine.unlock();
+                if (ok) {
+                  soundEngine.play(sounds.callRingtone.tone, { loop: true, isRing: true });
+                }
+              }}
+              className="min-h-[44px] px-4 py-2 rounded-full bg-brand-50 border border-brand-200 text-xs font-semibold text-brand-700 hover:bg-brand-100 transition-colors flex items-center gap-1.5"
+            >
+              <Volume2 className="w-4 h-4" />
+              <span>{t('sounds.tapToEnable')}</span>
+            </button>
+          )}
+
+          <div className="flex items-center gap-5 pt-2">
             {/* Decline */}
             <button
-              onClick={() => rejectCall('declined')}
+              type="button"
+              onClick={() => {
+                soundEngine.stopAllRings();
+                rejectCall('declined');
+              }}
               className="w-14 h-14 rounded-full bg-status-danger text-white flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-all"
+              aria-label="Decline"
               title="Decline"
             >
               <PhoneOff className="w-6 h-6" />
             </button>
 
+            {/* Silence for this call only */}
+            <button
+              type="button"
+              onClick={() => {
+                setSilencedThisCall(true);
+                soundEngine.stopAllRings();
+              }}
+              disabled={silencedThisCall}
+              className="w-12 h-12 rounded-full bg-surface-alt border border-border-main text-text-secondary flex items-center justify-center shadow-sm hover:bg-surface disabled:opacity-50 transition-all"
+              aria-label={t('sounds.silence')}
+              title={t('sounds.silence')}
+            >
+              <VolumeX className="w-5 h-5" />
+            </button>
+
             {/* Accept */}
             <button
-              onClick={acceptCall}
-              className="w-14 h-14 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-all animate-bounce"
+              type="button"
+              onClick={() => {
+                soundEngine.stopAllRings();
+                acceptCall();
+              }}
+              className="w-14 h-14 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-all animate-bounce motion-reduce:animate-none"
+              aria-label="Accept"
               title="Accept"
             >
               <Phone className="w-6 h-6" />

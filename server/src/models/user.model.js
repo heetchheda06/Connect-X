@@ -242,6 +242,20 @@ const userSchema = new mongoose.Schema(
         type: Boolean,
         default: true,
       },
+      sounds: {
+        callRingtone: {
+          enabled: { type: Boolean, default: true },
+          tone: { type: String, enum: ['ocean', 'wave', 'horizon', 'marina'], default: 'ocean' },
+        },
+        messageSound: {
+          enabled: { type: Boolean, default: true },
+          tone: { type: String, enum: ['bubble', 'chime', 'pulse', 'ripple'], default: 'bubble' },
+        },
+        groupSounds: { type: Boolean, default: true },
+        conversationTones: { type: Boolean, default: true },
+        volume: { type: Number, min: 0, max: 100, default: 80 },
+        vibrate: { type: Boolean, default: true },
+      },
     },
     // User chat preferences & wallpapers
     defaultWallpaper: {

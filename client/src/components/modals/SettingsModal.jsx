@@ -55,6 +55,7 @@ import { useChatStore } from '../../store/chatStore.js';
 import { useAuthStore } from '../../store/authStore.js';
 import { useAiStore } from '../../store/aiStore.js';
 import AiOnboardingModal from './AiOnboardingModal.jsx';
+import SoundSettingsPanel from './SoundSettingsPanel.jsx';
 import { getMediaUrl } from '../../utils/file.js';
 import Avatar from '../ui/Avatar.jsx';
 import { toast } from 'react-hot-toast';
@@ -821,6 +822,8 @@ export default function SettingsModal({ isOpen, onClose }) {
                           className="w-4 h-4 rounded text-brand-500 focus:ring-brand-400 cursor-pointer disabled:opacity-50"
                         />
                       </div>
+
+                      <SoundSettingsPanel />
                     </div>
                   </div>
                 )}

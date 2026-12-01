@@ -152,6 +152,39 @@
       "weekend": "Weekend",
       "memes": "Memes"
     }
+  },
+  "sounds": {
+    "sectionTitle": "Sounds",
+    "callRingtone": "Call ringtone and call sounds",
+    "callRingtoneOff": "You won't hear calls ring while ConnectX is open. You'll still see the call on screen.",
+    "ringtoneLabel": "Ringtone",
+    "messageSound": "Message sound",
+    "messageSoundOff": "You'll still get notifications, but they won't make a sound.",
+    "messageToneLabel": "Tone",
+    "groupSounds": "Sounds for group chats",
+    "conversationTones": "Sounds in an open chat",
+    "conversationTonesDesc": "A soft sound when you send or get a message while the chat is open.",
+    "volume": "Volume",
+    "vibrate": "Vibrate",
+    "playTest": "Play test sound",
+    "play": "Play",
+    "cantHearTitle": "Can't hear anything?",
+    "cantHearTips": "Check your device volume and silent switch (on iPhones, the silent switch mutes website sounds). Check your browser's sound setting for this site, tap anywhere on the page once, or try another tone.",
+    "closedAppNote": "When ConnectX is closed, the sound comes from your phone's own notification settings. Incoming calls cannot ring while ConnectX is fully closed.",
+    "reset": "Reset sound settings",
+    "resetConfirm": "Reset all sound settings back to the usual settings?",
+    "tapToEnable": "Tap to turn on sound for calls and messages",
+    "silence": "Silence",
+    "tones": {
+      "ocean": "Ocean",
+      "wave": "Wave",
+      "horizon": "Horizon",
+      "marina": "Marina",
+      "bubble": "Bubble",
+      "chime": "Chime",
+      "pulse": "Pulse",
+      "ripple": "Ripple"
+    }
   }
 }
 

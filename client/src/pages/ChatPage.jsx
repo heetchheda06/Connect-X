@@ -32,6 +32,10 @@ import { useChatStore } from '../store/chatStore.js';
 import { useSocketStore } from '../store/socketStore.js';
 import { useAiStore } from '../store/aiStore.js';
 import { useTranslationStore } from '../store/translationStore.js';
+import { useSoundStore } from '../store/soundStore.js';
+import { useCallStore } from '../store/callStore.js';
+import { soundEngine } from '../audio/soundEngine.js';
+import { shouldPlaySound } from '../audio/shouldPlaySound.js';
 import { useSmartReplyStore } from '../store/smartReplyStore.js';
 import { useVoiceStore } from '../store/voiceStore.js';
 import useSocket from '../hooks/useSocket.js';
@@ -142,6 +146,44 @@ export default function ChatPage() {
       ) {
         useSmartReplyStore.getState().fetchSmartReplies(conversationId);
       }
+
+      // Notification / Conversation Sound
+      const conv = useChatStore
+        .getState()
+        .conversations.find((c) => c._id?.toString() === conversationId?.toString());
+      const isMuted = Boolean(
+        conv?.isMuted || (conv?.mutedUntil && new Date(conv.mutedUntil) > new Date())
+      );
+      const isChatOpenAndVisible =
+        activeConversationId === conversationId &&
+        typeof document !== 'undefined' &&
+        document.visibilityState === 'visible';
+      const soundDecision = shouldPlaySound(
+        {
+          type: 'message',
+          isGroup: conv?.type === 'group',
+          isMuted,
+          isDndActive: Boolean(user?.dnd?.enabled),
+          isMention: Boolean(message?.mentions?.includes(user?._id)),
+          allowMentionsInDnd: Boolean(user?.dnd?.allowMentions),
+          isSenderBlocked: false,
+          isMessageRequest: conv?.status === 'request',
+          isOwnMessage: message?.sender?._id?.toString() === user?._id?.toString(),
+          isBackfill: Boolean(message?.isBackfill),
+          isChatOpenAndVisible,
+          isSystemOrReactionOrEdit: message?.type === 'system',
+        },
+        user,
+        useSoundStore.getState().sounds
+      );
+      if (soundDecision.play) {
+        soundEngine.play(soundDecision.tone, {
+          isMessage: !soundDecision.isConversationTone,
+        });
+        if (soundDecision.vibrate && typeof navigator !== 'undefined' && navigator.vibrate) {
+          navigator.vibrate([100]);
+        }
+      }
     };
 
     const onRead = ({ conversationId, userId: readerId, readAt }) => {
@@ -211,11 +253,24 @@ export default function ChatPage() {
       );
     };
 
+    const onSettingsUpdated = (data) => {
+      if (data?.notifications) {
+        useSoundStore.getState().syncFromUser({ notifications: data.notifications });
+      }
+    };
+
+    const onCallAnsweredElsewhere = () => {
+      soundEngine.stopAllRings();
+      useCallStore.getState().cleanUpCall?.();
+    };
+
     socket.on('message:new', onNewMessage);
     socket.on('message:read', onRead);
     socket.on('message:deleted', onDeleted);
     socket.on('transcript:ready', onTranscriptReady);
     socket.on('reminder:due', onReminderDue);
+    socket.on('settings:updated', onSettingsUpdated);
+    socket.on('call:answered-elsewhere', onCallAnsweredElsewhere);
 
     return () => {
       socket.off('message:new', onNewMessage);
@@ -223,6 +278,8 @@ export default function ChatPage() {
       socket.off('message:deleted', onDeleted);
       socket.off('transcript:ready', onTranscriptReady);
       socket.off('reminder:due', onReminderDue);
+      socket.off('settings:updated', onSettingsUpdated);
+      socket.off('call:answered-elsewhere', onCallAnsweredElsewhere);
     };
   }, [socket, activeConversationId, user?._id, handleIncomingMessage, handleMessageRead, handleMessageDeleted, emitMessageRead]);
 
@@ -256,6 +313,15 @@ export default function ChatPage() {
 
     const { content, attachment, replyTo, type, aiCard, poll, linkPreview } = messagePayload;
     const clientMessageId = `msg_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+
+    const convTone = shouldPlaySound(
+      { type: 'message', isChatOpenAndVisible: true, isOwnMessage: true },
+      user,
+      useSoundStore.getState().sounds
+    );
+    if (convTone.play) {
+      soundEngine.play(convTone.tone, { isMessage: false });
+    }
 
     if (socket && socket.connected) {
       socket.emit('message:send', {

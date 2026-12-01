@@ -1,5 +1,6 @@
 import { createRequire } from 'module';
 import PushSubscription from '../models/pushSubscription.model.js';
+import User from '../models/user.model.js';
 import { env } from '../config/env.js';
 import logger from '../utils/logger.js';
 
@@ -49,14 +50,23 @@ export const pushService = {
 
   async sendToUser(userId, { title, body, icon = '/favicon.svg', url = '/' }) {
     try {
-      const subs = await PushSubscription.find({ user: userId });
+      const [subs, userDoc] = await Promise.all([
+        PushSubscription.find({ user: userId }),
+        User.findById(userId).select('notifications.sounds').lean(),
+      ]);
       if (!subs || subs.length === 0) return;
+
+      const soundSettings = userDoc?.notifications?.sounds;
+      const messageSoundEnabled = soundSettings?.messageSound?.enabled !== false;
+      const vibrateEnabled = soundSettings?.vibrate !== false;
 
       const payload = JSON.stringify({
         title,
         body,
         icon,
         url,
+        silent: !messageSoundEnabled,
+        vibrate: vibrateEnabled,
         timestamp: Date.now(),
       });
 

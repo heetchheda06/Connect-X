@@ -83,6 +83,39 @@ export const updatePrivacySettings = async (req, res, next) => {
   }
 };
 
+const ALLOWED_RINGTONES = ['ocean', 'wave', 'horizon', 'marina'];
+const ALLOWED_MESSAGE_TONES = ['bubble', 'chime', 'pulse', 'ripple'];
+
+const DEFAULT_SOUNDS = {
+  callRingtone: { enabled: true, tone: 'ocean' },
+  messageSound: { enabled: true, tone: 'bubble' },
+  groupSounds: true,
+  conversationTones: true,
+  volume: 80,
+  vibrate: true,
+};
+
+function mergeSounds(saved) {
+  const s = saved && typeof saved === 'object' ? saved : {};
+  return {
+    callRingtone: {
+      enabled: s.callRingtone?.enabled !== false,
+      tone: ALLOWED_RINGTONES.includes(s.callRingtone?.tone) ? s.callRingtone.tone : 'ocean',
+    },
+    messageSound: {
+      enabled: s.messageSound?.enabled !== false,
+      tone: ALLOWED_MESSAGE_TONES.includes(s.messageSound?.tone) ? s.messageSound.tone : 'bubble',
+    },
+    groupSounds: s.groupSounds !== false,
+    conversationTones: s.conversationTones !== false,
+    volume:
+      typeof s.volume === 'number' && Number.isFinite(s.volume)
+        ? Math.min(100, Math.max(0, Math.round(s.volume)))
+        : 80,
+    vibrate: s.vibrate !== false,
+  };
+}
+
 /**
  * Get current user's notification settings
  * GET /api/settings/notifications
@@ -90,15 +123,16 @@ export const updatePrivacySettings = async (req, res, next) => {
 export const getNotificationSettings = async (req, res, next) => {
   try {
     const user = await User.findById(req.user._id).select('notifications').lean();
+    const raw = user?.notifications || {};
+    const notifications = {
+      sound: raw.sound !== false,
+      messagePreview: raw.messagePreview !== false,
+      desktop: raw.desktop !== false,
+      sounds: mergeSounds(raw.sounds),
+    };
     return res.status(200).json({
       success: true,
-      data: {
-        notifications: user.notifications || {
-          sound: true,
-          messagePreview: true,
-          desktop: true,
-        },
-      },
+      data: { notifications },
     });
   } catch (error) {
     next(error);
@@ -111,7 +145,7 @@ export const getNotificationSettings = async (req, res, next) => {
  */
 export const updateNotificationSettings = async (req, res, next) => {
   try {
-    const { sound, messagePreview, desktop } = req.body;
+    const { sound, messagePreview, desktop, sounds } = req.body;
 
     const user = await User.findById(req.user._id);
     if (!user) {
@@ -124,12 +158,51 @@ export const updateNotificationSettings = async (req, res, next) => {
     if (typeof messagePreview === 'boolean') user.notifications.messagePreview = messagePreview;
     if (typeof desktop === 'boolean') user.notifications.desktop = desktop;
 
+    if (sounds && typeof sounds === 'object') {
+      const current = mergeSounds(user.notifications.sounds);
+      if (sounds.callRingtone && typeof sounds.callRingtone === 'object') {
+        if (typeof sounds.callRingtone.enabled === 'boolean') {
+          current.callRingtone.enabled = sounds.callRingtone.enabled;
+        }
+        if (ALLOWED_RINGTONES.includes(sounds.callRingtone.tone)) {
+          current.callRingtone.tone = sounds.callRingtone.tone;
+        }
+      }
+      if (sounds.messageSound && typeof sounds.messageSound === 'object') {
+        if (typeof sounds.messageSound.enabled === 'boolean') {
+          current.messageSound.enabled = sounds.messageSound.enabled;
+        }
+        if (ALLOWED_MESSAGE_TONES.includes(sounds.messageSound.tone)) {
+          current.messageSound.tone = sounds.messageSound.tone;
+        }
+      }
+      if (typeof sounds.groupSounds === 'boolean') current.groupSounds = sounds.groupSounds;
+      if (typeof sounds.conversationTones === 'boolean') current.conversationTones = sounds.conversationTones;
+      if (typeof sounds.volume === 'number' && Number.isFinite(sounds.volume)) {
+        current.volume = Math.min(100, Math.max(0, Math.round(sounds.volume)));
+      }
+      if (typeof sounds.vibrate === 'boolean') current.vibrate = sounds.vibrate;
+      user.notifications.sounds = current;
+    }
+
     await user.save();
+
+    const mergedNotifications = {
+      sound: user.notifications.sound !== false,
+      messagePreview: user.notifications.messagePreview !== false,
+      desktop: user.notifications.desktop !== false,
+      sounds: mergeSounds(user.notifications.sounds),
+    };
+
+    const io = req.app?.get?.('io');
+    if (io) {
+      io.to(user._id.toString()).emit('settings:updated', { notifications: mergedNotifications });
+    }
 
     return res.status(200).json({
       success: true,
       message: 'Notification settings updated successfully',
-      data: { notifications: user.notifications },
+      data: { notifications: mergedNotifications },
     });
   } catch (error) {
     next(error);

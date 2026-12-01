@@ -229,6 +229,19 @@ ConnectX uses a swappable server-side GIF provider (`GIF_PROVIDER=giphy` by defa
 
 ---
 
+## 🔔 Call Ringtones & Notification Sounds
+
+- **Original Web Audio synthesis:** All ringtones (`ocean`, `wave`, `horizon`, `marina`) and message tones (`bubble`, `chime`, `pulse`, `ripple`) are synthesized on-device via `OfflineAudioContext` in [soundEngine.js](client/src/audio/soundEngine.js). No external licensed audio files are used.
+- **Browser & Background Limits:**
+  - Notifications shown when ConnectX is closed use the device's own notification sound (respecting the `silent` and `vibrate` flags from the user's saved settings).
+  - Incoming calls **cannot ring while ConnectX is fully closed**; they ring when ConnectX is open in a browser tab (and only one tab rings via `BroadcastChannel`).
+- **Real-Device Sound Checklist:**
+  - [ ] iPhone (Safari, silent switch on and off) — verify tap-to-enable prompt and vibration/visual ring.
+  - [ ] Android (Chrome) — verify message sound, muted chat silence, incoming call loop, and **Silence** button.
+  - [ ] Laptop (Chrome, Edge, Firefox) — verify two tabs open (only one rings), volume slider preview, and live settings sync across tabs.
+
+---
+
 ## 📄 License
 This project is open-source and available under the [MIT License](LICENSE).
 

@@ -47,11 +47,13 @@ self.addEventListener('push', (event) => {
   }
 
   const title = data.title || 'ConnectX';
+  const isSilent = Boolean(data.silent);
   const options = {
     body: data.body || 'You have a new message on ConnectX',
     icon: data.icon || '/favicon.svg',
     badge: '/favicon.svg',
-    vibrate: [100, 50, 100],
+    silent: isSilent,
+    vibrate: isSilent || data.vibrate === false ? [] : [100, 50, 100],
     data: {
       url: data.url || '/',
       timestamp: data.timestamp || Date.now(),
